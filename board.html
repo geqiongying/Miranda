@@ -38,7 +38,7 @@
     <div class="hero-content">
       <div class="hero-brand">MIRANDA</div>
       <h1>板块观察台</h1>
-      <p>笔记推荐 + 东财全成分入池：打分排序，并给买卖价与止损/止盈参考。</p>
+      <p>按当下行情逻辑排序推荐：阶段权重 + 画像分 + 三逻辑，并给买卖价/止损止盈。</p>
       <div class="cta-row">
         <a class="btn btn-primary" href="#sectors">看板块池</a>
         <a class="btn btn-ghost" href="#scan">全员筛选</a>
@@ -49,7 +49,7 @@
   <main>
     <section class="section reveal honesty-strip" id="honesty">
       <div class="wrap">
-        <p><strong>独立入口：</strong>不混用均线 A/B/C、量能 V/Ctl/H、五哥试盘模板。流程是「笔记推荐核心 + 东财板块全成分 → 池内打分 → 买卖价/止损止盈参考」。观察分 ≠ 胜率。笔记来源：<a href="./notes/2026年9月14日学习.pdf" style="color:var(--teal-deep);text-decoration:underline;">09-14</a>、<a href="./notes/2026年9月15日学习.pdf" style="color:var(--teal-deep);text-decoration:underline;">09-15 学习</a>、<a href="./notes/2026年9月15日学习2.pdf" style="color:var(--teal-deep);text-decoration:underline;">09-15 学习2</a>、<a href="./notes/2026年9月21日学习.pdf" style="color:var(--teal-deep);text-decoration:underline;">09-21 新能源</a>、<a href="./notes/2026年10月7日学习.pdf" style="color:var(--teal-deep);text-decoration:underline;">10-07 创新药</a>。点任意股票可进 <a href="./desk.html" style="color:var(--teal-deep);text-decoration:underline;">三逻辑打分台</a>。摘要见 <a href="./notes/teacher-speech.md" style="color:var(--teal-deep);text-decoration:underline;">teacher-speech.md</a>。</p>
+        <p><strong>独立入口：</strong>不混用均线 A/B/C、量能 V/Ctl/H、五哥试盘模板。流程是「板块全成分 → Miranda 行情逻辑排序 → 三逻辑分 + 买卖价/止损止盈」。观察分 ≠ 胜率。点任意股票可进 <a href="./desk.html" style="color:var(--teal-deep);text-decoration:underline;">三逻辑打分台</a> 细看。笔记 PDF 仅作背景参考，不再决定排序。</p>
       </div>
     </section>
 
@@ -57,7 +57,7 @@
       <div class="wrap">
         <div class="section-label">01 / Sector Pools</div>
         <h2>各板块推荐股票</h2>
-        <p class="section-lead">笔记点名票标为「推荐核心」；板块全成分来自本地成分表（在线东财作增量）。展示按「新钱权重」：升 → 精选 → 等二次 → 观察。打开页面会自动加载。</p>
+        <p class="section-lead">按 Miranda 当下行情权重展示：升 → 精选 → 等二次 → 观察。成分来自本地成分表。打开页面会自动加载。</p>
 
         <div class="stage-banner" id="stageBanner"></div>
 
@@ -75,7 +75,7 @@
       <div class="wrap">
         <div class="section-label">02 / Pool Screen</div>
         <h2>全员筛选（板块全成分）</h2>
-        <p class="section-lead">对上面板块池去重打分，短/中期各取前列；每张卡给出观察买入价、建议卖出价、止损与止盈参考。结果在本区块下方。</p>
+        <p class="section-lead">对板块池按行情逻辑打分，短/中期各取前列；上榜后附均线/量能/五哥三逻辑分，以及买入/卖出/止损/止盈。三栏同向且板块为升/精选时标「建议关注」。</p>
 
         <div class="tool-panel coach-panel">
           <div class="coach-toolbar">
@@ -88,12 +88,12 @@
           <div class="horizon-grid">
             <div class="horizon-col">
               <h3>短期观察（约 1–4 周）</h3>
-              <p class="muted-note">短期画像打分排序；笔记推荐加权。上榜后附价格带。</p>
+              <p class="muted-note">短期画像 + 阶段权重；再按三逻辑综合重排。</p>
               <div class="picks-grid" id="shortRankList"><p class="empty-picks">加载板块池后，点「开始全员筛选」。</p></div>
             </div>
             <div class="horizon-col">
               <h3>中期观察（约 3–12 月）</h3>
-              <p class="muted-note">中期画像打分排序；笔记推荐加权。上榜后附价格带。</p>
+              <p class="muted-note">中期画像 + 阶段权重；再按三逻辑综合重排。</p>
               <div class="picks-grid" id="midRankList"><p class="empty-picks">加载板块池后，点「开始全员筛选」。</p></div>
             </div>
           </div>
