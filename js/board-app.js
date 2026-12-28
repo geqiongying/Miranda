@@ -281,6 +281,11 @@
 
   const SCAN_POOL_CAP = 1200;
   const SECTOR_CARD_EXPAND_SHOW = 10;
+  const QUOTE_CHUNK = 60;
+  const QUOTE_CONCURRENCY = 8;
+  const KLINE_CONCURRENCY = 8;
+  const QUOTE_TTL_MS = 90 * 1000;
+  const KLINE_TTL_MS = 5 * 60 * 1000;
   const CLIST_HOSTS = [
     "https://push2.eastmoney.com",
     "https://push2delay.eastmoney.com",
@@ -289,6 +294,36 @@
   ];
   const CONSTITUENTS_URL = "./data/sector-constituents.json";
   let bakedConstituents = null;
+  const quoteCache = { at: 0, map: new Map() };
+  const klineCache = new Map();
+
+  async function mapPool(items, concurrency, worker, onProgress) {
+    const list = Array.from(items);
+    const results = new Array(list.length);
+    let next = 0;
+    let done = 0;
+    const limit = Math.max(1, Math.min(concurrency || 4, list.length || 1));
+    async function run() {
+      while (next < list.length) {
+        const i = next++;
+        results[i] = await worker(list[i], i);
+        done += 1;
+        if (onProgress) onProgress(done, list.length, list[i]);
+      }
+    }
+    await Promise.all(Array.from({ length: limit }, () => run()));
+    return results;
+  }
+
+  function rememberQuotes(map) {
+    if (!map || !map.size) return;
+    map.forEach((q, code) => quoteCache.map.set(code, q));
+    quoteCache.at = Date.now();
+  }
+
+  function quotesAreFresh(maxAgeMs = QUOTE_TTL_MS) {
+    return quoteCache.at > 0 && Date.now() - quoteCache.at < maxAgeMs && quoteCache.map.size > 0;
+  }
 
   function fetchJsonp(url, timeoutMs = 14000, cbParam = "cb") {
     return new Promise((resolve, reject) => {
@@ -491,7 +526,7 @@
   async function fetchEastmoneyUlistChunk(secids) {
     for (const host of ULIST_HOSTS) {
       try {
-        const data = await fetchJsonp(ulistUrl(host, secids), 12000);
+        const data = await fetchJsonp(ulistUrl(host, secids), 7000);
         const diff = data?.data?.diff;
         if (Array.isArray(diff) && diff.length) return diff;
       } catch (_) {
@@ -501,12 +536,18 @@
     return [];
   }
 
-  async function fetchTencentQuotes(codes) {
+  function chunkList(list, size) {
+    const out = [];
+    for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+    return out;
+  }
+
+  async function fetchTencentQuotes(codes, onProgress) {
     const out = new Map();
     const syms = codes.map(toMarketSymbol).filter(Boolean);
-    const chunkSize = 40;
-    for (let i = 0; i < syms.length; i += chunkSize) {
-      const chunk = syms.slice(i, i + chunkSize);
+    const chunks = chunkList(syms, QUOTE_CHUNK);
+    let finished = 0;
+    await mapPool(chunks, QUOTE_CONCURRENCY, async (chunk) => {
       try {
         await loadScript("https://qt.gtimg.cn/q=" + chunk.join(","));
         chunk.forEach((sym) => {
@@ -538,16 +579,18 @@
       } catch (_) {
         /* chunk optional */
       }
-    }
+      finished += 1;
+      if (onProgress) onProgress(finished, chunks.length);
+    });
     return out;
   }
 
-  async function fetchSinaQuotes(codes) {
+  async function fetchSinaQuotes(codes, onProgress) {
     const out = new Map();
     const syms = codes.map(toMarketSymbol).filter(Boolean);
-    const chunkSize = 40;
-    for (let i = 0; i < syms.length; i += chunkSize) {
-      const chunk = syms.slice(i, i + chunkSize);
+    const chunks = chunkList(syms, QUOTE_CHUNK);
+    let finished = 0;
+    await mapPool(chunks, QUOTE_CONCURRENCY, async (chunk) => {
       try {
         await loadScript("https://hq.sinajs.cn/list=" + chunk.join(","), "gbk");
         chunk.forEach((sym) => {
@@ -576,17 +619,18 @@
       } catch (_) {
         /* chunk optional */
       }
-    }
+      finished += 1;
+      if (onProgress) onProgress(finished, chunks.length);
+    });
     return out;
   }
 
-  async function fetchUlistByCodes(codes) {
-    const unique = Array.from(new Set(codes.filter((c) => /^\d{6}$/.test(c))));
+  async function fetchEastmoneyQuotesParallel(codes, onProgress) {
     const out = new Map();
-    const secids = unique.map(toSecId).filter(Boolean);
-    const chunkSize = 40;
-    for (let i = 0; i < secids.length; i += chunkSize) {
-      const chunk = secids.slice(i, i + chunkSize);
+    const secids = codes.map(toSecId).filter(Boolean);
+    const chunks = chunkList(secids, 40);
+    let finished = 0;
+    await mapPool(chunks, Math.min(6, QUOTE_CONCURRENCY), async (chunk) => {
       try {
         const diff = await fetchEastmoneyUlistChunk(chunk);
         diff.forEach((row) => {
@@ -596,17 +640,42 @@
       } catch (_) {
         /* continue */
       }
-    }
+      finished += 1;
+      if (onProgress) onProgress(finished, chunks.length);
+    });
+    return out;
+  }
+
+  // 腾讯优先（稳且快），缺的再新浪/东财；结果写入短缓存
+  async function fetchUlistByCodes(codes, onProgress) {
+    const unique = Array.from(new Set(codes.filter((c) => /^\d{6}$/.test(c))));
+    const out = new Map();
+    const report = (phase, done, total) => {
+      if (onProgress) onProgress({ phase, done, total, got: out.size, need: unique.length });
+    };
+
+    if (!unique.length) return out;
+
+    const tencent = await fetchTencentQuotes(unique, (done, total) =>
+      report("tencent", done, total)
+    );
+    tencent.forEach((q, code) => out.set(code, q));
+
     const missing = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
     if (missing.length) {
-      const tencent = await fetchTencentQuotes(missing);
-      tencent.forEach((q, code) => out.set(code, q));
-    }
-    const still = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
-    if (still.length) {
-      const sina = await fetchSinaQuotes(still);
+      const sina = await fetchSinaQuotes(missing, (done, total) => report("sina", done, total));
       sina.forEach((q, code) => out.set(code, q));
     }
+
+    const still = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
+    if (still.length) {
+      const em = await fetchEastmoneyQuotesParallel(still, (done, total) =>
+        report("eastmoney", done, total)
+      );
+      em.forEach((q, code) => out.set(code, q));
+    }
+
+    rememberQuotes(out);
     return out;
   }
 
@@ -783,7 +852,7 @@
       "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=" +
       encodeURIComponent(secid) +
       "&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1&end=20500101&lmt=260";
-    const data = await fetchJsonp(url, 14000);
+    const data = await fetchJsonp(url, 8000);
     const rows = data?.data?.klines;
     if (!Array.isArray(rows) || !rows.length) throw new Error("东财K线空");
     return rows.map((line) => {
@@ -855,21 +924,56 @@
   }
 
   async function fetchDayKlinesBoard(code) {
+    const cached = klineCache.get(code);
+    if (cached && Date.now() - cached.at < KLINE_TTL_MS && cached.bars?.length >= 30) {
+      return cached.bars;
+    }
     const secid = toSecId(code);
     const symbol = toMarketSymbol(code);
+    // 腾讯 CORS 优先（东财 JSONP 常慢/空），搜狐兜底
     const attempts = [];
-    if (secid) attempts.push(() => fetchDayKlinesEastmoney(secid));
     if (symbol) attempts.push(() => fetchDayKlinesTencent(symbol));
+    if (secid) attempts.push(() => fetchDayKlinesEastmoney(secid));
     if (/^\d{6}$/.test(code)) attempts.push(() => fetchDayKlinesSohu(code));
     for (const run of attempts) {
       try {
         const bars = await run();
-        if (bars && bars.length >= 30) return bars;
+        if (bars && bars.length >= 30) {
+          klineCache.set(code, { at: Date.now(), bars });
+          return bars;
+        }
       } catch (_) {
         /* next */
       }
     }
-    return [];
+    return cached?.bars || [];
+  }
+
+  function enrichRowWithEngines(row, klines) {
+    const targets = buildBoardPriceTargets(klines, row.price);
+    const engines = scoreTripleEngines(klines, row);
+    const sector = SECTORS.find((s) => s.id === row.sectorId);
+    const gate = sector?.moneyWeight || "watch";
+    const recommend = engines.recommend && (gate === "elevate" || gate === "select");
+    const watchOnly = engines.recommend && (gate === "wait" || gate === "watch");
+    return {
+      ...row,
+      targets,
+      engines,
+      recommend,
+      watchOnly,
+      tripleAvg: engines.avg,
+    };
+  }
+
+  function sortEngineRows(rows) {
+    return rows.slice().sort((a, b) => {
+      const ra = a.recommend ? 0 : a.watchOnly ? 1 : 2;
+      const rb = b.recommend ? 0 : b.watchOnly ? 1 : 2;
+      if (ra !== rb) return ra - rb;
+      if ((b.tripleAvg || 0) !== (a.tripleAvg || 0)) return (b.tripleAvg || 0) - (a.tripleAvg || 0);
+      return (b.score || 0) - (a.score || 0);
+    });
   }
 
   function buildBoardPriceTargets(klines, price) {
@@ -952,35 +1056,41 @@
     };
   }
 
-  async function attachPriceAndEngines(rows) {
-    const out = [];
-    for (let i = 0; i < rows.length; i++) {
-      const row = rows[i];
-      const klines = await fetchDayKlinesBoard(row.code);
-      const targets = buildBoardPriceTargets(klines, row.price);
-      const engines = scoreTripleEngines(klines, row);
-      const sector = SECTORS.find((s) => s.id === row.sectorId);
-      const gate = sector?.moneyWeight || "watch";
-      // 等二次/观察：即使三逻辑偏多，也只给「观察」，不给强推荐
-      const recommend =
-        engines.recommend && (gate === "elevate" || gate === "select");
-      const watchOnly = engines.recommend && (gate === "wait" || gate === "watch");
-      out.push({
-        ...row,
-        targets,
-        engines,
-        recommend,
-        watchOnly,
-        tripleAvg: engines.avg,
-      });
-    }
-    return out.sort((a, b) => {
-      const ra = a.recommend ? 0 : a.watchOnly ? 1 : 2;
-      const rb = b.recommend ? 0 : b.watchOnly ? 1 : 2;
-      if (ra !== rb) return ra - rb;
-      if ((b.tripleAvg || 0) !== (a.tripleAvg || 0)) return (b.tripleAvg || 0) - (a.tripleAvg || 0);
-      return (b.score || 0) - (a.score || 0);
+  async function attachPriceAndEngines(rows, onProgress) {
+    const out = await mapPool(
+      rows,
+      KLINE_CONCURRENCY,
+      async (row) => {
+        const klines = await fetchDayKlinesBoard(row.code);
+        return enrichRowWithEngines(row, klines);
+      },
+      onProgress
+    );
+    return sortEngineRows(out);
+  }
+
+  // 短/中期去重并行拉 K，再各自挂上三逻辑
+  async function attachPriceAndEnginesPair(shortRows, midRows, onProgress) {
+    const byCode = new Map();
+    [...shortRows, ...midRows].forEach((r) => {
+      if (!byCode.has(r.code)) byCode.set(r.code, r);
     });
+    const unique = Array.from(byCode.values());
+    const klineByCode = new Map();
+    await mapPool(
+      unique,
+      KLINE_CONCURRENCY,
+      async (row) => {
+        const bars = await fetchDayKlinesBoard(row.code);
+        klineByCode.set(row.code, bars);
+        return bars;
+      },
+      onProgress
+    );
+    return {
+      short: sortEngineRows(shortRows.map((r) => enrichRowWithEngines(r, klineByCode.get(r.code) || []))),
+      mid: sortEngineRows(midRows.map((r) => enrichRowWithEngines(r, klineByCode.get(r.code) || []))),
+    };
   }
 
   function sortedSectorsForDisplay() {
@@ -1361,9 +1471,24 @@
       const allCodes = Array.from(codeSet);
       if (els.sectorStatus) {
         els.sectorStatus.textContent =
-          "成分 " + allCodes.length + " 只，正在批量拉行情（东财在线板块可选）…";
+          "成分 " + allCodes.length + " 只，正在并行拉行情…";
       }
-      const quoteMap = await fetchUlistByCodes(allCodes);
+      const quoteMap = await fetchUlistByCodes(allCodes, (p) => {
+        if (!els.sectorStatus) return;
+        const phase =
+          p.phase === "tencent" ? "腾讯" : p.phase === "sina" ? "新浪" : "东财";
+        els.sectorStatus.textContent =
+          "行情 " +
+          phase +
+          " " +
+          p.done +
+          "/" +
+          p.total +
+          " 批 · 已得 " +
+          p.got +
+          "/" +
+          p.need;
+      });
 
       for (let i = 0; i < SECTORS.length; i++) {
         const sector = SECTORS[i];
@@ -1576,7 +1701,35 @@
 
     try {
       const codes = state.universe.map((s) => s.code);
-      const fresh = await fetchUlistByCodes(codes);
+      let fresh;
+      if (quotesAreFresh()) {
+        if (els.scanStatus) {
+          els.scanStatus.textContent =
+            "使用刚加载的行情（" + Math.round((Date.now() - quoteCache.at) / 1000) + "s 内）直接打分…";
+        }
+        fresh = new Map();
+        codes.forEach((code) => {
+          const q = quoteCache.map.get(code);
+          if (q) fresh.set(code, q);
+        });
+      } else {
+        fresh = await fetchUlistByCodes(codes, (p) => {
+          if (!els.scanStatus) return;
+          const phase =
+            p.phase === "tencent" ? "腾讯" : p.phase === "sina" ? "新浪" : "东财";
+          els.scanStatus.textContent =
+            "刷新行情 " +
+            phase +
+            " " +
+            p.done +
+            "/" +
+            p.total +
+            " 批 · 已得 " +
+            p.got +
+            "/" +
+            p.need;
+        });
+      }
       const refreshed = state.universe.map((item) => {
         const q = fresh.get(item.code);
         if (!q) return item;
@@ -1613,12 +1766,17 @@
 
       if (els.scanStatus) {
         els.scanStatus.hidden = false;
-        els.scanStatus.textContent = "画像完成，正在计算三逻辑分与价格带…";
+        els.scanStatus.textContent = "画像完成，并行计算三逻辑分与价格带…";
       }
-      const [shortWithPx, midWithPx] = await Promise.all([
-        attachPriceAndEngines(shortRows),
-        attachPriceAndEngines(midRows),
-      ]);
+      const { short: shortWithPx, mid: midWithPx } = await attachPriceAndEnginesPair(
+        shortRows,
+        midRows,
+        (done, total) => {
+          if (!els.scanStatus) return;
+          els.scanStatus.textContent =
+            "三逻辑/价格带 " + done + "/" + total + "（并行）…";
+        }
+      );
       renderRankList(els.shortList, shortWithPx, "短期画像下暂无过线标的。");
       renderRankList(els.midList, midWithPx, "中期画像下暂无过线标的。");
       const shortRec = shortWithPx.filter((r) => r.recommend).length;
