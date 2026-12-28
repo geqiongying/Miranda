@@ -278,13 +278,16 @@
     watch: "观察",
   };
 
-  const SCAN_POOL_CAP = 600;
+  const SCAN_POOL_CAP = 1200;
   const SECTOR_CARD_EXPAND_SHOW = 10;
   const CLIST_HOSTS = [
     "https://push2.eastmoney.com",
     "https://push2delay.eastmoney.com",
     "https://82.push2.eastmoney.com",
+    "https://79.push2.eastmoney.com",
   ];
+  const CONSTITUENTS_URL = "./data/sector-constituents.json";
+  let bakedConstituents = null;
 
   function fetchJsonp(url, timeoutMs = 14000) {
     return new Promise((resolve, reject) => {
@@ -345,14 +348,52 @@
     );
   }
 
-  function ulistUrl(secids) {
+  const ULIST_HOSTS = [
+    "https://push2delay.eastmoney.com",
+    "https://push2.eastmoney.com",
+    "https://82.push2.eastmoney.com",
+  ];
+
+  function ulistUrl(host, secids) {
     const fields = "f12,f14,f2,f3,f8,f9,f10,f20,f21,f23,f115";
     return (
-      "https://push2delay.eastmoney.com/api/qt/ulist.np/get?fltt=2&invt=2&fields=" +
+      host +
+      "/api/qt/ulist.np/get?fltt=2&invt=2&fields=" +
       fields +
       "&secids=" +
       encodeURIComponent(secids.join(","))
     );
+  }
+
+  function toMarketSymbol(code) {
+    if (/^[6]\d{5}$/.test(code)) return "sh" + code;
+    if (/^(00|30)\d{4}$/.test(code)) return "sz" + code;
+    return null;
+  }
+
+  function loadScript(url, charset) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      if (charset) script.charset = charset;
+      const timer = setTimeout(() => {
+        cleanup();
+        reject(new Error("脚本超时"));
+      }, 14000);
+      function cleanup() {
+        clearTimeout(timer);
+        if (script.parentNode) script.parentNode.removeChild(script);
+      }
+      script.onload = () => {
+        cleanup();
+        resolve();
+      };
+      script.onerror = () => {
+        cleanup();
+        reject(new Error("脚本加载失败"));
+      };
+      script.src = url;
+      document.head.appendChild(script);
+    });
   }
 
   function quoteUrl(secid) {
@@ -395,7 +436,7 @@
       let pageTotal = null;
       for (const host of CLIST_HOSTS) {
         try {
-          const data = await fetchJsonp(boardListUrl(host, bk, pn, pz), 16000);
+          const data = await fetchJsonp(boardListUrl(host, bk, pn, pz), 12000);
           const diff = data?.data?.diff;
           pageTotal = num(data?.data?.total) || null;
           if (Array.isArray(diff)) {
@@ -413,6 +454,19 @@
       if (total != null && all.length >= total) break;
     }
     return all;
+  }
+
+  async function loadBakedConstituents() {
+    if (bakedConstituents) return bakedConstituents;
+    try {
+      const res = await fetch(CONSTITUENTS_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      bakedConstituents = data?.sectors || {};
+    } catch (_) {
+      bakedConstituents = {};
+    }
+    return bakedConstituents;
   }
 
   function parseUlistRow(row) {
@@ -433,23 +487,124 @@
     };
   }
 
-  async function fetchUlistByCodes(codes) {
-    const secids = codes.map(toSecId).filter(Boolean);
+  async function fetchEastmoneyUlistChunk(secids) {
+    for (const host of ULIST_HOSTS) {
+      try {
+        const data = await fetchJsonp(ulistUrl(host, secids), 12000);
+        const diff = data?.data?.diff;
+        if (Array.isArray(diff) && diff.length) return diff;
+      } catch (_) {
+        /* next host */
+      }
+    }
+    return [];
+  }
+
+  async function fetchTencentQuotes(codes) {
     const out = new Map();
+    const syms = codes.map(toMarketSymbol).filter(Boolean);
+    const chunkSize = 40;
+    for (let i = 0; i < syms.length; i += chunkSize) {
+      const chunk = syms.slice(i, i + chunkSize);
+      try {
+        await loadScript("https://qt.gtimg.cn/q=" + chunk.join(","));
+        chunk.forEach((sym) => {
+          const raw = window["v_" + sym];
+          if (!raw || typeof raw !== "string") return;
+          const p = raw.split("~");
+          const code = p[2] || sym.slice(2);
+          const name = p[1] || code;
+          const price = num(p[3]);
+          const prev = num(p[4]);
+          const changePct = prev ? ((price - prev) / prev) * 100 : num(p[32]);
+          const volumeRatio = num(p[49]);
+          const mcap = num(p[45]) * 1e8; // 亿
+          if (!/^\d{6}$/.test(code)) return;
+          out.set(code, {
+            code,
+            name,
+            price,
+            changePct,
+            turnover: num(p[38]),
+            peDynamic: num(p[39]),
+            volumeRatio,
+            mcap,
+            floatMcap: num(p[44]) * 1e8,
+            pb: num(p[46]),
+            peTtm: num(p[39]),
+          });
+        });
+      } catch (_) {
+        /* chunk optional */
+      }
+    }
+    return out;
+  }
+
+  async function fetchSinaQuotes(codes) {
+    const out = new Map();
+    const syms = codes.map(toMarketSymbol).filter(Boolean);
+    const chunkSize = 40;
+    for (let i = 0; i < syms.length; i += chunkSize) {
+      const chunk = syms.slice(i, i + chunkSize);
+      try {
+        await loadScript("https://hq.sinajs.cn/list=" + chunk.join(","), "gbk");
+        chunk.forEach((sym) => {
+          const raw = window["hq_str_" + sym];
+          if (!raw || typeof raw !== "string") return;
+          const p = raw.split(",");
+          const code = sym.slice(2);
+          const name = p[0] || code;
+          const prev = num(p[2]);
+          const price = num(p[3]) || prev;
+          const changePct = prev ? ((price - prev) / prev) * 100 : 0;
+          out.set(code, {
+            code,
+            name,
+            price,
+            changePct,
+            turnover: 0,
+            peDynamic: 0,
+            volumeRatio: 0,
+            mcap: 0,
+            floatMcap: 0,
+            pb: 0,
+            peTtm: 0,
+          });
+        });
+      } catch (_) {
+        /* chunk optional */
+      }
+    }
+    return out;
+  }
+
+  async function fetchUlistByCodes(codes) {
+    const unique = Array.from(new Set(codes.filter((c) => /^\d{6}$/.test(c))));
+    const out = new Map();
+    const secids = unique.map(toSecId).filter(Boolean);
     const chunkSize = 40;
     for (let i = 0; i < secids.length; i += chunkSize) {
       const chunk = secids.slice(i, i + chunkSize);
       try {
-        const data = await fetchJsonp(ulistUrl(chunk), 16000);
-        const diff = data?.data?.diff;
-        if (!Array.isArray(diff)) continue;
+        const diff = await fetchEastmoneyUlistChunk(chunk);
         diff.forEach((row) => {
           const parsed = parseUlistRow(row);
           if (parsed) out.set(parsed.code, parsed);
         });
       } catch (_) {
-        /* chunk optional */
+        /* continue */
       }
+    }
+    const missing = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
+    if (missing.length) {
+      const tencent = await fetchTencentQuotes(missing);
+      tencent.forEach((q, code) => out.set(code, q));
+    }
+    const still = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
+    if (still.length) {
+      const sina = await fetchSinaQuotes(still);
+      sina.forEach((q, code) => out.set(code, q));
     }
     return out;
   }
@@ -953,63 +1108,48 @@
       .join("");
   }
 
-  async function buildSectorPool(sector) {
+  function stockFromQuote(code, quote, sectorId, tip, isCore) {
+    if (quote && isCleanName(quote.name)) {
+      return {
+        ...quote,
+        tip: tip || "",
+        sectorId,
+        isCore: !!isCore,
+        peTtm: quote.peTtm || quote.peDynamic || 0,
+      };
+    }
+    return {
+      code,
+      name: (quote && quote.name) || code,
+      tip: tip || "",
+      sectorId,
+      isCore: !!isCore,
+      price: 0,
+      changePct: 0,
+      turnover: 0,
+      peDynamic: 0,
+      volumeRatio: 0,
+      mcap: 0,
+      floatMcap: 0,
+      pb: 0,
+      peTtm: 0,
+    };
+  }
+
+  function buildSectorPoolFromQuotes(sector, bakedCodes, quoteMap) {
     const cores = sector.core || [];
-    const fresh = await fetchUlistByCodes(cores.map((c) => c.code));
     const byCode = new Map();
     for (const item of cores) {
-      const quote = fresh.get(item.code);
-      if (quote && isCleanName(quote.name)) {
-        byCode.set(item.code, {
-          ...quote,
-          tip: item.tip || "",
-          sectorId: sector.id,
-          isCore: true,
-          peTtm: quote.peTtm || quote.peDynamic || 0,
-        });
-        continue;
-      }
-      byCode.set(item.code, {
-        code: item.code,
-        name: item.code,
-        tip: item.tip || "",
-        sectorId: sector.id,
-        isCore: true,
-        price: 0,
-        changePct: 0,
-        turnover: 0,
-        peDynamic: 0,
-        volumeRatio: 0,
-        mcap: 0,
-        floatMcap: 0,
-        pb: 0,
-        peTtm: 0,
-      });
+      byCode.set(
+        item.code,
+        stockFromQuote(item.code, quoteMap.get(item.code), sector.id, item.tip || "", true)
+      );
     }
-
-    const boards = sector.boards || [];
-    for (const bk of boards) {
-      try {
-        const rows = await fetchBoardRows(bk);
-        for (const row of rows) {
-          const parsed = parseListRow(row, sector.id, "");
-          if (!parsed) continue;
-          const existing = byCode.get(parsed.code);
-          if (existing) {
-            byCode.set(parsed.code, {
-              ...existing,
-              ...parsed,
-              tip: existing.tip,
-              isCore: !!existing.isCore,
-              sectorId: sector.id,
-            });
-          } else {
-            byCode.set(parsed.code, parsed);
-          }
-        }
-      } catch (_) {
-        /* board optional */
-      }
+    for (const code of bakedCodes || []) {
+      if (byCode.has(code)) continue;
+      const quote = quoteMap.get(code);
+      if (quote && !isCleanName(quote.name)) continue;
+      byCode.set(code, stockFromQuote(code, quote, sector.id, "", false));
     }
     return Array.from(byCode.values()).sort((a, b) => {
       if (a.isCore !== b.isCore) return a.isCore ? -1 : 1;
@@ -1020,14 +1160,59 @@
   async function loadAllSectors() {
     if (!els.loadSectorsBtn) return;
     els.loadSectorsBtn.disabled = true;
-    if (els.sectorStatus) els.sectorStatus.textContent = "正在加载笔记核心 + 东财板块成分…";
+    if (els.sectorStatus) els.sectorStatus.textContent = "正在加载笔记核心 + 板块全成分…";
     try {
+      const baked = await loadBakedConstituents();
+      const codeSet = new Set();
+      SECTORS.forEach((sector) => {
+        (sector.core || []).forEach((c) => codeSet.add(c.code));
+        (baked[sector.id] || []).forEach((c) => codeSet.add(c));
+      });
+      const allCodes = Array.from(codeSet);
+      if (els.sectorStatus) {
+        els.sectorStatus.textContent =
+          "成分 " + allCodes.length + " 只，正在批量拉行情（东财在线板块可选）…";
+      }
+      const quoteMap = await fetchUlistByCodes(allCodes);
+
       for (let i = 0; i < SECTORS.length; i++) {
         const sector = SECTORS[i];
         if (els.sectorStatus) {
-          els.sectorStatus.textContent = `加载 ${i + 1}/${SECTORS.length}：${sector.name}`;
+          els.sectorStatus.textContent = `组装 ${i + 1}/${SECTORS.length}：${sector.name}`;
         }
-        state.sectorPools[sector.id] = await buildSectorPool(sector);
+        let pool = buildSectorPoolFromQuotes(sector, baked[sector.id] || [], quoteMap);
+        // 仅当本地成分缺失时，才尝试东财在线板块（常 502，不阻塞主路径）
+        if (!(baked[sector.id] || []).length) {
+          for (const bk of sector.boards || []) {
+            try {
+              const rows = await fetchBoardRows(bk);
+              const byCode = new Map(pool.map((s) => [s.code, s]));
+              for (const row of rows) {
+                const parsed = parseListRow(row, sector.id, "");
+                if (!parsed) continue;
+                const existing = byCode.get(parsed.code);
+                if (existing) {
+                  byCode.set(parsed.code, {
+                    ...existing,
+                    ...parsed,
+                    tip: existing.tip,
+                    isCore: !!existing.isCore,
+                    sectorId: sector.id,
+                  });
+                } else {
+                  byCode.set(parsed.code, parsed);
+                }
+              }
+              pool = Array.from(byCode.values()).sort((a, b) => {
+                if (a.isCore !== b.isCore) return a.isCore ? -1 : 1;
+                return b.changePct - a.changePct;
+              });
+            } catch (_) {
+              /* optional */
+            }
+          }
+        }
+        state.sectorPools[sector.id] = pool;
         renderSectorCards();
       }
       const universeMap = new Map();
@@ -1039,16 +1224,22 @@
       });
       const ranked = Array.from(universeMap.values()).sort((a, b) => {
         if (a.isCore !== b.isCore) return a.isCore ? -1 : 1;
+        const qa = a.price > 0 ? 1 : 0;
+        const qb = b.price > 0 ? 1 : 0;
+        if (qa !== qb) return qb - qa;
         return (b.mcap || 0) - (a.mcap || 0);
       });
       state.universe = ranked.slice(0, SCAN_POOL_CAP);
       const coreCount = state.universe.filter((s) => s.isCore).length;
+      const quoted = state.universe.filter((s) => s.price > 0).length;
       if (els.sectorStatus) {
         els.sectorStatus.textContent =
           "板块池就绪 · 去重 " +
           state.universe.length +
           " 只（笔记核心 " +
           coreCount +
+          " · 有行情 " +
+          quoted +
           "）· 可点下方全员筛选";
       }
       if (els.scanMeta) {
@@ -1074,29 +1265,20 @@
         const deskHref = deskHrefFor(r, sector);
         const t = r.targets;
         const targetsHtml = t
-          ? '<div class="price-targets board-price-targets">' +
-            '<div class="price-grid">' +
-            '<div class="price-card" data-kind="buy"><span>观察买入价</span><strong>' +
+          ? '<p class="board-price-line">' +
+            '<span data-kind="buy">买入 <strong>' +
             escapeHtml(t.buyText) +
-            "</strong><p>" +
-            escapeHtml(t.buyNote) +
-            "</p></div>" +
-            '<div class="price-card" data-kind="sell"><span>建议卖出价</span><strong>' +
+            "</strong></span>" +
+            '<span data-kind="sell">卖出 <strong>' +
             escapeHtml(t.sellText) +
-            "</strong><p>" +
-            escapeHtml(t.sellNote) +
-            "</p></div>" +
-            '<div class="price-card" data-kind="stop"><span>止损参考</span><strong>' +
+            "</strong></span>" +
+            '<span data-kind="stop">止损 <strong>' +
             escapeHtml(t.stopText) +
-            "</strong><p>" +
-            escapeHtml(t.stopNote) +
-            "</p></div>" +
-            '<div class="price-card" data-kind="take"><span>止盈参考</span><strong>' +
+            "</strong></span>" +
+            '<span data-kind="take">止盈 <strong>' +
             escapeHtml(t.takeProfitText) +
-            "</strong><p>" +
-            escapeHtml(t.takeProfitNote) +
-            "</p></div>" +
-            "</div></div>"
+            "</strong></span>" +
+            "</p>"
           : '<p class="muted-note">价格带计算中…</p>';
         return (
           '<article class="pick-card board-rank-card">' +

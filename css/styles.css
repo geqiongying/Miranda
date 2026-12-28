@@ -879,24 +879,44 @@ tr:last-child td {
   gap: 0.75rem;
 }
 
-.board-price-targets {
-  margin: 0.75rem 0 0.35rem;
+.horizon-col .picks-grid {
+  grid-template-columns: 1fr;
 }
 
-.board-price-targets .price-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.board-price-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.85rem;
+  margin: 0.65rem 0 0.25rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid var(--line);
+  background: var(--white);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--muted);
 }
 
-.board-price-targets .price-card {
-  padding: 0.7rem 0.8rem;
+.board-price-line strong {
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  color: var(--ink);
+  white-space: nowrap;
 }
 
-.board-price-targets .price-card strong {
-  font-size: 1.05rem;
+.board-price-line span[data-kind="buy"] strong {
+  color: var(--teal-deep);
 }
 
-.board-price-targets .price-card p {
-  font-size: 0.78rem;
+.board-price-line span[data-kind="sell"] strong {
+  color: var(--rise);
+}
+
+.board-price-line span[data-kind="stop"] strong {
+  color: var(--ink-soft);
+}
+
+.board-price-line span[data-kind="take"] strong {
+  color: var(--teal-deep);
 }
 
 .price-card {
@@ -944,8 +964,7 @@ tr:last-child td {
 }
 
 @media (max-width: 760px) {
-  .price-grid,
-  .board-price-targets .price-grid {
+  .price-grid {
     grid-template-columns: 1fr;
   }
 }
