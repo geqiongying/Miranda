@@ -1265,20 +1265,20 @@
         const deskHref = deskHrefFor(r, sector);
         const t = r.targets;
         const targetsHtml = t
-          ? '<ul class="board-price-strip">' +
-            '<li data-kind="buy"><span>买入</span><strong>' +
+          ? '<p class="board-price-line">' +
+            '<span data-kind="buy">买入 <strong>' +
             escapeHtml(t.buyText) +
-            "</strong></li>" +
-            '<li data-kind="sell"><span>卖出</span><strong>' +
+            "</strong></span>" +
+            '<span data-kind="sell">卖出 <strong>' +
             escapeHtml(t.sellText) +
-            "</strong></li>" +
-            '<li data-kind="stop"><span>止损</span><strong>' +
+            "</strong></span>" +
+            '<span data-kind="stop">止损 <strong>' +
             escapeHtml(t.stopText) +
-            "</strong></li>" +
-            '<li data-kind="take"><span>止盈</span><strong>' +
+            "</strong></span>" +
+            '<span data-kind="take">止盈 <strong>' +
             escapeHtml(t.takeProfitText) +
-            "</strong></li>" +
-            "</ul>"
+            "</strong></span>" +
+            "</p>"
           : '<p class="muted-note">价格带计算中…</p>';
         return (
           '<article class="pick-card board-rank-card">' +
