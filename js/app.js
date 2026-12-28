@@ -1889,11 +1889,20 @@
   renderReviewHistory();
 
   // ---------- Full-market volume picks (coach only) ----------
-  function marketListUrl(pn, pz) {
+  const MARKET_CLIST_HOSTS = [
+    "https://push2delay.eastmoney.com",
+    "https://push2.eastmoney.com",
+    "https://82.push2.eastmoney.com",
+    "https://79.push2.eastmoney.com",
+  ];
+
+  function marketListUrl(pn, pz, host) {
     const fs = "m:0+t:6,m:0+t:80,m:1+t:2,m:1+t:23";
     const fields = "f12,f14,f2,f3,f6,f8,f10,f20";
+    const base = host || MARKET_CLIST_HOSTS[0];
     return (
-      "https://push2delay.eastmoney.com/api/qt/clist/get?pn=" +
+      base +
+      "/api/qt/clist/get?pn=" +
       pn +
       "&pz=" +
       pz +
@@ -1902,6 +1911,18 @@
       "&fields=" +
       fields
     );
+  }
+
+  async function fetchMarketListPage(pn, pz) {
+    let lastErr = null;
+    for (const host of MARKET_CLIST_HOSTS) {
+      try {
+        return await fetchJsonp(marketListUrl(pn, pz, host), 20000);
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    throw lastErr || new Error("行情接口加载失败");
   }
 
   function isBoardAShare(code, name) {
@@ -2016,7 +2037,7 @@
 
   async function fetchMarketUniverse(onProgress) {
     const pageSize = 100;
-    const first = await fetchJsonp(marketListUrl(1, pageSize), 20000);
+    const first = await fetchMarketListPage(1, pageSize);
     const total = Number(first?.data?.total) || 0;
     const pages = Math.max(1, Math.ceil((total || pageSize) / pageSize));
     const all = [];
@@ -2047,7 +2068,7 @@
       const batch = [];
       for (let pn = start; pn < start + 6 && pn <= pages; pn++) batch.push(pn);
       const parts = await Promise.all(
-        batch.map((pn) => fetchJsonp(marketListUrl(pn, pageSize), 20000).catch(() => null))
+        batch.map((pn) => fetchMarketListPage(pn, pageSize).catch(() => null))
       );
       for (const data of parts) absorb(data?.data?.diff);
       onProgress?.(Math.min(start + batch.length - 1, pages), pages, all.length);

@@ -879,24 +879,57 @@ tr:last-child td {
   gap: 0.75rem;
 }
 
-.board-price-targets {
-  margin: 0.75rem 0 0.35rem;
+.horizon-col .picks-grid {
+  grid-template-columns: 1fr;
 }
 
-.board-price-targets .price-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+.board-price-strip {
+  list-style: none;
+  margin: 0.65rem 0 0.25rem;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 
-.board-price-targets .price-card {
-  padding: 0.7rem 0.8rem;
+.board-price-strip li {
+  border: 1px solid var(--line);
+  background: var(--white);
+  padding: 0.45rem 0.5rem;
+  min-width: 0;
 }
 
-.board-price-targets .price-card strong {
-  font-size: 1.05rem;
+.board-price-strip span {
+  display: block;
+  font-size: 0.72rem;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 0.2rem;
+  white-space: nowrap;
 }
 
-.board-price-targets .price-card p {
-  font-size: 0.78rem;
+.board-price-strip strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 0.95rem;
+  line-height: 1.25;
+  word-break: break-word;
+}
+
+.board-price-strip li[data-kind="buy"] strong {
+  color: var(--teal-deep);
+}
+
+.board-price-strip li[data-kind="sell"] strong {
+  color: var(--rise);
+}
+
+.board-price-strip li[data-kind="stop"] strong {
+  color: var(--ink-soft);
+}
+
+.board-price-strip li[data-kind="take"] strong {
+  color: var(--teal-deep);
 }
 
 .price-card {
@@ -944,9 +977,12 @@ tr:last-child td {
 }
 
 @media (max-width: 760px) {
-  .price-grid,
-  .board-price-targets .price-grid {
+  .price-grid {
     grid-template-columns: 1fr;
+  }
+
+  .board-price-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
