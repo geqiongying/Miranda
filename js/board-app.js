@@ -1,12 +1,14 @@
 (() => {
   // 只收录老师笔记点名票（09-14 / 09-15 / 09-21 / 10-07），不做东财板块扩展
-  // 展示顺序按主线优先级固定（勿随意打乱）
+  // 数组顺序 = 笔记目录序；页面展示按 moneyWeight（升→精选→等二次→观察）重排
   const SECTORS = [
     {
       id: "aipcb",
       name: "AI PCB",
       thesis: "K 型分化：只盯 AI 相关高阶板，不看传统 FR4 消费板。材料看生益，工艺 MSAP 看沪电/景旺/鹏鼎，成品看深南/胜宏。已炒一轮，操作勿追高。来源 09-15 学习2。",
       preferredHorizon: "both",
+      moneyWeight: "wait",
+      gateHint: "等二次：缩量回踩 / 分歧转一致，禁止突破追高",
       core: [
         { code: "600183", tip: "生益科技 · 覆铜板（转写生意）" },
         { code: "002463", tip: "沪电 · MSAP（转写铜底/万科）" },
@@ -21,6 +23,8 @@
       name: "医药",
       thesis: "只谈创新药 BD 出海，不谈仿制/集采老逻辑。看首付款勿看总包；CDMO 卖铲逻辑最硬。港股信达等见摘要。来源 10-07 学习。",
       preferredHorizon: "both",
+      moneyWeight: "elevate",
+      gateHint: "新钱可前置；看首付款与经常性收入，CDMO 优先",
       core: [
         { code: "002821", tip: "CDMO 优先 · 凯莱英（转写凯莱因/00281）" },
         { code: "603259", tip: "CDMO 龙头 · 药明康德（价高注意双顶）" },
@@ -39,6 +43,8 @@
       name: "MLCC",
       thesis: "多层陶瓷电容：日韩涨价 + AI 服务器用量跳升；高端国产落后，讲话口径偏国产替代概念，业绩或滞后到三四季度。",
       preferredHorizon: "both",
+      moneyWeight: "select",
+      gateHint: "精选卖铲 / 全产业链，需量能确认",
       core: [
         { code: "300408", tip: "全产业链 · 原料到成品" },
         { code: "000636", tip: "英伟达服务器认证相关（转写凤凰高科）" },
@@ -51,6 +57,8 @@
       name: "存储",
       thesis: "AI 换爹后的周期+成长：讲话更看原厂 / 接口芯片，跳过模组与纯设计大仓位；HBM 仍是短板。",
       preferredHorizon: "both",
+      moneyWeight: "select",
+      gateHint: "精选原厂 / 接口；模组跳过",
       core: [
         { code: "688825", tip: "长鑫 · DRAM 原厂（勿盲目大仓）" },
         { code: "688008", tip: "澜起 · 内存接口双寡头" },
@@ -68,6 +76,8 @@
       name: "ABF 膜",
       thesis: "高端载板核心材料：味之素垄断到约 2030；国产替代看兴森、深南；莲花偏弹性概念。来源 09-15 学习。",
       preferredHorizon: "both",
+      moneyWeight: "select",
+      gateHint: "精选国产替代龙头，勿追概念弹性票",
       core: [
         { code: "002436", tip: "载板领先 · 英伟达/华为链（转写新生）" },
         { code: "002916", tip: "深南 · PCB/载板大厂（转写生产电路）" },
@@ -79,6 +89,8 @@
       name: "光芯片",
       thesis: "顺着整条链看：模块赚规模钱，光芯片 / DSP 才是发动机。A 股高端 DSP 讲话口径先放弃；CPO 不是可插拔模块。",
       preferredHorizon: "both",
+      moneyWeight: "wait",
+      gateHint: "等二次：光模块杀估值期，回踩确认再动手",
       core: [
         { code: "300308", tip: "光模块海外链 · 光老大" },
         { code: "300502", tip: "光模块海外链" },
@@ -94,6 +106,8 @@
       name: "光纤",
       thesis: "光通信路基：AI 机柜光纤用量抬升；龙头长飞最纯，亨通 / 烽火可看，注意估值与扩产时间差。",
       preferredHorizon: "mid",
+      moneyWeight: "wait",
+      gateHint: "等二次：跟随光通信链，勿单独追高",
       core: [
         { code: "601869", tip: "光棒工艺最全 · 最纯" },
         { code: "600487", tip: "光纤龙头之一 · 散户多" },
@@ -105,6 +119,8 @@
       name: "PTFE",
       thesis: "AI 板材升级到 M10：PTFE（聚四氟乙烯）是核心树脂；讲话点名昊华、肯特，东岳仅捎带。勿追高，等二次叙事。来源 09-15 学习2。",
       preferredHorizon: "both",
+      moneyWeight: "wait",
+      gateHint: "等二次叙事；已炒一轮勿追高",
       core: [
         { code: "600378", tip: "昊华 · 氟化工龙头（转写浩华）" },
         { code: "301591", tip: "肯特股份 · PTFE 相关" },
@@ -115,6 +131,8 @@
       name: "液冷",
       thesis: "PUE 政策把液冷从可选项推成刚需；当下以冷板为主。看 CDU、冷板、快接头、氟化液、泵。已涨多的勿追高。",
       preferredHorizon: "both",
+      moneyWeight: "wait",
+      gateHint: "等二次：已涨多，缩量回踩再说",
       core: [
         { code: "002837", tip: "CDU / 系统级一线" },
         { code: "301018", tip: "CDU · 国产 / 华为链" },
@@ -138,6 +156,8 @@
       name: "新能源",
       thesis: "发电→储能→输电一条链。讲话重点盯储能与电网，风电次之；光伏少碰，动力电池暂缓。勿买笼统新能源 ETF。来源 09-21 学习。",
       preferredHorizon: "both",
+      moneyWeight: "select",
+      gateHint: "只做储能+电网；光伏少碰；不买笼统 ETF",
       core: [
         { code: "300274", tip: "储能优先 · 阳光电源（逆变器+储能）" },
         { code: "300750", tip: "储能优先 · 宁德时代（储能电芯）" },
@@ -163,6 +183,8 @@
       name: "化肥",
       thesis: "吃的线：磷 / 氮 / 钾龙头。讲话口径可做超短，复合肥略过；价格有限价，弹性偶发。",
       preferredHorizon: "short",
+      moneyWeight: "watch",
+      gateHint: "观察短线弹性，不占主仓",
       core: [
         { code: "600096", tip: "磷肥龙头 · 矿化一体" },
         { code: "600426", tip: "氮肥 / 尿素 · 煤化工交叉" },
@@ -174,6 +196,8 @@
       name: "大炼化",
       thesis: "穿的线上游：炼化一体化偏中长线；无中长思维勿碰。优先龙头，卫星化学作丙烯补充。",
       preferredHorizon: "mid",
+      moneyWeight: "watch",
+      gateHint: "观察；无中长思维勿碰",
       core: [
         { code: "600346", tip: "大炼化优先观察" },
         { code: "002493", tip: "芳烃 / 烯烃" },
@@ -186,6 +210,8 @@
       name: "化纤",
       thesis: "涤纶长丝 / 氨纶等：中长线；讲话点名桐昆、华峰，江南高纤偏弹性。",
       preferredHorizon: "mid",
+      moneyWeight: "watch",
+      gateHint: "观察中长线，非当前新钱主线",
       core: [
         { code: "601233", tip: "涤纶长丝龙头" },
         { code: "002064", tip: "氨纶龙头 · 非万华" },
@@ -197,6 +223,8 @@
       name: "煤化工",
       thesis: "盯油价黄金点约 85 美元（约 75–95）。宝丰偏基本面，华鲁次之，金牛偏高弹性。",
       preferredHorizon: "mid",
+      moneyWeight: "watch",
+      gateHint: "观察；盯油价带",
       core: [
         { code: "600989", tip: "基本面优先" },
         { code: "600426", tip: "煤化工 + 氮肥" },
@@ -208,9 +236,32 @@
       name: "煤炭资源",
       thesis: "讲话捎带：后续或单独讲资源类；现阶段先盯兖矿能源。",
       preferredHorizon: "mid",
+      moneyWeight: "watch",
+      gateHint: "观察红利属性，样本仓",
       core: [{ code: "600188", tip: "煤炭蓝筹样本" }],
     },
   ];
+
+  // 当前市场阶段门（可随行情手动改 stage / 文案；不自动交易）
+  const MARKET_STAGE = {
+    id: "growth-derate",
+    label: "成长杀估值 · 防御占优",
+    asOf: "2026-12",
+    summary: "宽基偏弱、科技成长回撤；新钱默认「回踩确认」，禁止「突破追高」。三逻辑须同向才加仓。",
+    rules: [
+      "阶段门：成长杀估值期 → 只做回踩 / 缩半，不做放量追突破",
+      "板块门：医药可前置；AI PCB / 光 / 液冷 / PTFE 等二次；存储·MLCC·电网精选",
+      "引擎门：均线 + 量能 + 五哥任一「暂不」→ 不加仓",
+    ],
+  };
+
+  const WEIGHT_RANK = { elevate: 0, select: 1, wait: 2, watch: 3 };
+  const WEIGHT_LABEL = {
+    elevate: "新钱升",
+    select: "精选",
+    wait: "等二次",
+    watch: "观察",
+  };
 
   const SCAN_POOL_CAP = 90;
 
@@ -331,13 +382,58 @@
   function sectorBiasBonus(s, horizon) {
     const sector = SECTORS.find((x) => x.id === s.sectorId);
     const bias = sector?.preferredHorizon || "both";
+    let bonus = 0;
+    const signals = [];
     if (bias === "both" || bias === horizon) {
-      return {
-        bonus: bias === horizon ? 8 : 4,
-        note: bias === horizon ? "板块口径偏" + (horizon === "short" ? "短期" : "中期") : "板块短/中均可观察",
-      };
+      bonus += bias === horizon ? 8 : 4;
+      signals.push(
+        bias === horizon
+          ? "板块口径偏" + (horizon === "short" ? "短期" : "中期")
+          : "板块短/中均可观察"
+      );
     }
-    return { bonus: 0, note: "" };
+    const w = sector?.moneyWeight || "watch";
+    if (w === "elevate") {
+      bonus += 10;
+      signals.push("阶段权重·新钱升");
+    } else if (w === "select") {
+      bonus += 5;
+      signals.push("阶段权重·精选");
+    } else if (w === "wait") {
+      bonus -= 4;
+      signals.push("阶段权重·等二次（降追高分）");
+    }
+    return { bonus, note: signals.join(" · ") };
+  }
+
+  function sortedSectorsForDisplay() {
+    return SECTORS.slice().sort((a, b) => {
+      const ra = WEIGHT_RANK[a.moneyWeight] ?? 9;
+      const rb = WEIGHT_RANK[b.moneyWeight] ?? 9;
+      if (ra !== rb) return ra - rb;
+      return SECTORS.indexOf(a) - SECTORS.indexOf(b);
+    });
+  }
+
+  function renderStageBanner() {
+    const host = document.getElementById("stageBanner");
+    if (!host || !MARKET_STAGE) return;
+    host.innerHTML =
+      '<div class="stage-banner-inner">' +
+      '<p class="portal-kicker">Stage Gate · ' +
+      escapeHtml(MARKET_STAGE.asOf) +
+      "</p>" +
+      "<h3>" +
+      escapeHtml(MARKET_STAGE.label) +
+      "</h3>" +
+      "<p>" +
+      escapeHtml(MARKET_STAGE.summary) +
+      "</p>" +
+      '<ol class="stage-rules">' +
+      MARKET_STAGE.rules.map((r) => "<li>" + escapeHtml(r) + "</li>").join("") +
+      "</ol>" +
+      '<p class="muted-note">展示按「新钱权重」排序（升 → 精选 → 等二次 → 观察）；笔记池名单不变。观察分 ≠ 胜率。</p>' +
+      "</div>";
   }
 
   function scoreShort(s) {
@@ -512,73 +608,98 @@
       .replace(/"/g, "&quot;");
   }
 
+  function deskHrefFor(s, sector) {
+    const w = sector?.moneyWeight || "watch";
+    return (
+      "./desk.html?code=" +
+      encodeURIComponent(s.code) +
+      "&name=" +
+      encodeURIComponent(s.name || s.code) +
+      "&sector=" +
+      encodeURIComponent(sector?.id || "") +
+      "&gate=" +
+      encodeURIComponent(w)
+    );
+  }
+
   function renderSectorCards() {
     if (!els.sectorBoard) return;
-    els.sectorBoard.innerHTML = SECTORS.map((sector) => {
-      const pool = state.sectorPools[sector.id] || [];
-      const rows = pool;
-      const body = rows.length
-        ? rows
-            .map((s) => {
-              const chg = (s.changePct >= 0 ? "+" : "") + s.changePct.toFixed(2) + "%";
-              const cls = s.changePct >= 0 ? "up" : "down";
-              const deskHref =
-                "./desk.html?code=" +
-                encodeURIComponent(s.code) +
-                "&name=" +
-                encodeURIComponent(s.name || s.code);
-              return (
-                '<li class="sector-stock">' +
-                '<a class="sector-stock-link" href="' +
-                deskHref +
-                '">' +
-                "<div><strong>" +
-                escapeHtml(s.name) +
-                "</strong> " +
-                '<em class="core-tag">笔记</em>' +
-                '<span class="muted"> ' +
-                escapeHtml(s.code) +
-                (s.tip ? " · " + escapeHtml(s.tip) : "") +
-                '</span><span class="sector-go">三逻辑打分 →</span></div>' +
-                '<div class="sector-px ' +
-                cls +
-                '">' +
-                (s.price ? s.price.toFixed(2) : "--") +
-                " <em>" +
-                chg +
-                "</em></div>" +
-                "</a>" +
-                "</li>"
-              );
-            })
-            .join("")
-        : '<li class="empty-picks">尚未加载，点击上方「加载笔记点名票」。</li>';
-      return (
-        '<article class="sector-card" id="sector-' +
-        sector.id +
-        '">' +
-        '<div class="sector-head">' +
-        "<div>" +
-        '<p class="portal-kicker">' +
-        escapeHtml(sector.id) +
-        "</p>" +
-        "<h3>" +
-        escapeHtml(sector.name) +
-        "</h3>" +
-        "</div>" +
-        '<span class="sector-count">' +
-        pool.length +
-        " 只</span>" +
-        "</div>" +
-        '<p class="sector-thesis">' +
-        escapeHtml(sector.thesis) +
-        "</p>" +
-        '<ul class="sector-list">' +
-        body +
-        "</ul>" +
-        "</article>"
-      );
-    }).join("");
+    els.sectorBoard.innerHTML = sortedSectorsForDisplay()
+      .map((sector) => {
+        const pool = state.sectorPools[sector.id] || [];
+        const rows = pool;
+        const w = sector.moneyWeight || "watch";
+        const wLabel = WEIGHT_LABEL[w] || w;
+        const body = rows.length
+          ? rows
+              .map((s) => {
+                const chg = (s.changePct >= 0 ? "+" : "") + s.changePct.toFixed(2) + "%";
+                const cls = s.changePct >= 0 ? "up" : "down";
+                return (
+                  '<li class="sector-stock">' +
+                  '<a class="sector-stock-link" href="' +
+                  deskHrefFor(s, sector) +
+                  '">' +
+                  "<div><strong>" +
+                  escapeHtml(s.name) +
+                  "</strong> " +
+                  '<em class="core-tag">笔记</em>' +
+                  '<span class="muted"> ' +
+                  escapeHtml(s.code) +
+                  (s.tip ? " · " + escapeHtml(s.tip) : "") +
+                  '</span><span class="sector-go">三逻辑打分 →</span></div>' +
+                  '<div class="sector-px ' +
+                  cls +
+                  '">' +
+                  (s.price ? s.price.toFixed(2) : "--") +
+                  " <em>" +
+                  chg +
+                  "</em></div>" +
+                  "</a>" +
+                  "</li>"
+                );
+              })
+              .join("")
+          : '<li class="empty-picks">尚未加载，点击上方「加载笔记点名票」。</li>';
+        return (
+          '<article class="sector-card sector-weight-' +
+          escapeHtml(w) +
+          '" id="sector-' +
+          sector.id +
+          '">' +
+          '<div class="sector-head">' +
+          "<div>" +
+          '<p class="portal-kicker">' +
+          escapeHtml(sector.id) +
+          "</p>" +
+          "<h3>" +
+          escapeHtml(sector.name) +
+          "</h3>" +
+          "</div>" +
+          '<div class="sector-head-meta">' +
+          '<span class="weight-tag weight-' +
+          escapeHtml(w) +
+          '">' +
+          escapeHtml(wLabel) +
+          "</span>" +
+          '<span class="sector-count">' +
+          pool.length +
+          " 只</span>" +
+          "</div>" +
+          "</div>" +
+          '<p class="sector-thesis">' +
+          escapeHtml(sector.thesis) +
+          "</p>" +
+          (sector.gateHint
+            ? '<p class="sector-gate-hint">' + escapeHtml(sector.gateHint) + "</p>"
+            : "") +
+          '<ul class="sector-list">' +
+          body +
+          "</ul>" +
+          "</article>"
+        );
+      })
+      .join("");
   }
 
   async function buildSectorPool(sector) {
@@ -660,11 +781,7 @@
         const sector = SECTORS.find((s) => s.id === r.sectorId);
         const chg = (r.changePct >= 0 ? "+" : "") + r.changePct.toFixed(2) + "%";
         const cls = r.changePct >= 0 ? "up" : "down";
-        const deskHref =
-          "./desk.html?code=" +
-          encodeURIComponent(r.code) +
-          "&name=" +
-          encodeURIComponent(r.name || r.code);
+        const deskHref = deskHrefFor(r, sector);
         return (
           '<article class="pick-card board-rank-card">' +
           '<a class="board-rank-link" href="' +
@@ -790,6 +907,7 @@
     els.scanBtn.disabled = false;
   }
 
+  renderStageBanner();
   renderSectorCards();
   if (els.loadSectorsBtn) els.loadSectorsBtn.addEventListener("click", loadAllSectors);
   if (els.scanBtn) els.scanBtn.addEventListener("click", runPoolScan);

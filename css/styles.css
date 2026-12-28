@@ -1668,8 +1668,87 @@ tr:last-child td {
   white-space: nowrap;
 }
 
+.sector-head-meta {
+  display: grid;
+  gap: 0.35rem;
+  justify-items: end;
+}
+
+.weight-tag {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid var(--line);
+  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.weight-elevate {
+  color: var(--teal-deep);
+  border-color: rgba(15, 122, 100, 0.45);
+  background: rgba(15, 122, 100, 0.1);
+}
+
+.weight-select {
+  color: #8a5a12;
+  border-color: rgba(201, 149, 42, 0.45);
+  background: rgba(201, 149, 42, 0.12);
+}
+
+.weight-wait {
+  color: #5a6a72;
+  border-color: rgba(90, 106, 114, 0.35);
+  background: rgba(90, 106, 114, 0.08);
+}
+
+.weight-watch {
+  color: var(--muted);
+}
+
+.sector-weight-elevate {
+  border-color: rgba(15, 122, 100, 0.35);
+  box-shadow: inset 3px 0 0 rgba(15, 122, 100, 0.55);
+}
+
+.sector-gate-hint {
+  font-size: 0.86rem;
+  color: var(--teal-deep);
+  line-height: 1.55;
+  margin: 0;
+}
+
 .sector-thesis {
   color: var(--ink-soft);
+  font-size: 0.92rem;
+}
+
+.stage-banner {
+  margin: 0 0 1rem;
+  border: 1px solid rgba(15, 122, 100, 0.28);
+  background:
+    linear-gradient(135deg, rgba(15, 122, 100, 0.1), rgba(248, 251, 249, 0.95) 55%);
+  padding: 1rem 1.15rem 1.1rem;
+}
+
+.stage-banner-inner h3 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  margin: 0.25rem 0 0.45rem;
+}
+
+.stage-banner-inner p {
+  color: var(--ink-soft);
+  margin: 0 0 0.55rem;
+  font-size: 0.95rem;
+}
+
+.stage-rules {
+  margin: 0.2rem 0 0.65rem 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+  color: var(--ink);
   font-size: 0.92rem;
 }
 
@@ -1807,6 +1886,34 @@ tr:last-child td {
   max-width: 42rem;
   color: var(--ink-soft);
   margin-bottom: 0.6rem;
+}
+
+.desk-gate {
+  max-width: 42rem;
+  margin: 0.85rem 0 0.25rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid rgba(15, 122, 100, 0.28);
+  background: rgba(255, 255, 255, 0.72);
+}
+
+.desk-gate h2 {
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  margin: 0.2rem 0 0.4rem;
+}
+
+.desk-gate p {
+  color: var(--ink-soft);
+  font-size: 0.92rem;
+  margin: 0 0 0.45rem;
+}
+
+.desk-gate-list {
+  margin: 0 0 0 1.05rem;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.88rem;
+  color: var(--ink);
 }
 
 .desk-code-row {

@@ -31,6 +31,12 @@
       <h1 id="deskTitle">三逻辑打分台</h1>
       <p id="deskLead" class="desk-lead">从板块池点进来的票，会在下面三栏分别用均线 / 量能 / 五哥打分，互不混用。</p>
       <p class="muted-note">观察分 / 契合度 ≠ 胜率。仅供学习，不构成投资建议。</p>
+      <div class="desk-gate" id="deskGate" hidden>
+        <p class="portal-kicker" id="deskGateKicker">Buy Gate</p>
+        <h2 id="deskGateTitle">三引擎同向才加仓</h2>
+        <p id="deskGateBody"></p>
+        <ul class="desk-gate-list" id="deskGateList"></ul>
+      </div>
       <div class="desk-code-row">
         <input id="deskCodeInput" type="text" maxlength="12" placeholder="股票代码，如 600096" autocomplete="off" />
         <button class="btn btn-primary" id="deskLoadBtn" type="button">重新打分</button>
