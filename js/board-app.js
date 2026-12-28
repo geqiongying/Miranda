@@ -1,5 +1,5 @@
 (() => {
-  // 只收录老师笔记点名票（09-14 / 09-15 / 09-21 / 10-07），不做东财板块扩展
+  // 笔记点名票 = 推荐核心；东财板块成分全量入池再打分（短/中）并给买卖价、止损/止盈参考
   // 数组顺序 = 笔记目录序；页面展示按 moneyWeight（升→精选→等二次→观察）重排
   const SECTORS = [
     {
@@ -9,6 +9,7 @@
       preferredHorizon: "both",
       moneyWeight: "wait",
       gateHint: "等二次：缩量回踩 / 分歧转一致，禁止突破追高",
+      boards: ["BK0877", "BK1340"],
       core: [
         { code: "600183", tip: "生益科技 · 覆铜板（转写生意）" },
         { code: "002463", tip: "沪电 · MSAP（转写铜底/万科）" },
@@ -25,6 +26,7 @@
       preferredHorizon: "both",
       moneyWeight: "elevate",
       gateHint: "新钱可前置；看首付款与经常性收入，CDMO 优先",
+      boards: ["BK1106", "BK1044", "BK1146"],
       core: [
         { code: "002821", tip: "CDMO 优先 · 凯莱英（转写凯莱因/00281）" },
         { code: "603259", tip: "CDMO 龙头 · 药明康德（价高注意双顶）" },
@@ -45,6 +47,7 @@
       preferredHorizon: "both",
       moneyWeight: "select",
       gateHint: "精选卖铲 / 全产业链，需量能确认",
+      boards: ["BK0890", "BK1339"],
       core: [
         { code: "300408", tip: "全产业链 · 原料到成品" },
         { code: "000636", tip: "英伟达服务器认证相关（转写凤凰高科）" },
@@ -59,6 +62,7 @@
       preferredHorizon: "both",
       moneyWeight: "select",
       gateHint: "精选原厂 / 接口；模组跳过",
+      boards: ["BK1137", "BK1152"],
       core: [
         { code: "688825", tip: "长鑫 · DRAM 原厂（勿盲目大仓）" },
         { code: "688008", tip: "澜起 · 内存接口双寡头" },
@@ -78,6 +82,7 @@
       preferredHorizon: "both",
       moneyWeight: "select",
       gateHint: "精选国产替代龙头，勿追概念弹性票",
+      boards: ["BK0877"],
       core: [
         { code: "002436", tip: "载板领先 · 英伟达/华为链（转写新生）" },
         { code: "002916", tip: "深南 · PCB/载板大厂（转写生产电路）" },
@@ -91,6 +96,7 @@
       preferredHorizon: "both",
       moneyWeight: "wait",
       gateHint: "等二次：光模块杀估值期，回踩确认再动手",
+      boards: ["BK1136", "BK1128"],
       core: [
         { code: "300308", tip: "光模块海外链 · 光老大" },
         { code: "300502", tip: "光模块海外链" },
@@ -108,6 +114,7 @@
       preferredHorizon: "mid",
       moneyWeight: "wait",
       gateHint: "等二次：跟随光通信链，勿单独追高",
+      boards: ["BK1660"],
       core: [
         { code: "601869", tip: "光棒工艺最全 · 最纯" },
         { code: "600487", tip: "光纤龙头之一 · 散户多" },
@@ -121,6 +128,7 @@
       preferredHorizon: "both",
       moneyWeight: "wait",
       gateHint: "等二次叙事；已炒一轮勿追高",
+      boards: ["BK1424", "BK0690"],
       core: [
         { code: "600378", tip: "昊华 · 氟化工龙头（转写浩华）" },
         { code: "301591", tip: "肯特股份 · PTFE 相关" },
@@ -133,6 +141,7 @@
       preferredHorizon: "both",
       moneyWeight: "wait",
       gateHint: "等二次：已涨多，缩量回踩再说",
+      boards: ["BK1138"],
       core: [
         { code: "002837", tip: "CDU / 系统级一线" },
         { code: "301018", tip: "CDU · 国产 / 华为链" },
@@ -158,6 +167,7 @@
       preferredHorizon: "both",
       moneyWeight: "select",
       gateHint: "只做储能+电网；光伏少碰；不买笼统 ETF",
+      boards: ["BK0989", "BK0457", "BK1031"],
       core: [
         { code: "300274", tip: "储能优先 · 阳光电源（逆变器+储能）" },
         { code: "300750", tip: "储能优先 · 宁德时代（储能电芯）" },
@@ -185,6 +195,7 @@
       preferredHorizon: "short",
       moneyWeight: "watch",
       gateHint: "观察短线弹性，不占主仓",
+      boards: ["BK1435", "BK1432", "BK1434"],
       core: [
         { code: "600096", tip: "磷肥龙头 · 矿化一体" },
         { code: "600426", tip: "氮肥 / 尿素 · 煤化工交叉" },
@@ -198,6 +209,7 @@
       preferredHorizon: "mid",
       moneyWeight: "watch",
       gateHint: "观察；无中长思维勿碰",
+      boards: ["BK1274"],
       core: [
         { code: "600346", tip: "大炼化优先观察" },
         { code: "002493", tip: "芳烃 / 烯烃" },
@@ -212,6 +224,7 @@
       preferredHorizon: "mid",
       moneyWeight: "watch",
       gateHint: "观察中长线，非当前新钱主线",
+      boards: ["BK1413", "BK1412", "BK0471"],
       core: [
         { code: "601233", tip: "涤纶长丝龙头" },
         { code: "002064", tip: "氨纶龙头 · 非万华" },
@@ -225,6 +238,7 @@
       preferredHorizon: "mid",
       moneyWeight: "watch",
       gateHint: "观察；盯油价带",
+      boards: ["BK1419", "BK0492"],
       core: [
         { code: "600989", tip: "基本面优先" },
         { code: "600426", tip: "煤化工 + 氮肥" },
@@ -238,6 +252,7 @@
       preferredHorizon: "mid",
       moneyWeight: "watch",
       gateHint: "观察红利属性，样本仓",
+      boards: ["BK0437", "BK1250"],
       core: [{ code: "600188", tip: "煤炭蓝筹样本" }],
     },
   ];
@@ -263,7 +278,13 @@
     watch: "观察",
   };
 
-  const SCAN_POOL_CAP = 90;
+  const SCAN_POOL_CAP = 600;
+  const SECTOR_CARD_EXPAND_SHOW = 10;
+  const CLIST_HOSTS = [
+    "https://push2.eastmoney.com",
+    "https://push2delay.eastmoney.com",
+    "https://82.push2.eastmoney.com",
+  ];
 
   function fetchJsonp(url, timeoutMs = 14000) {
     return new Promise((resolve, reject) => {
@@ -309,6 +330,21 @@
     return null;
   }
 
+  function boardListUrl(host, bk, pn = 1, pz = 100) {
+    const fields = "f12,f14,f2,f3,f8,f9,f10,f20,f21,f23,f115";
+    return (
+      host +
+      "/api/qt/clist/get?pn=" +
+      pn +
+      "&pz=" +
+      pz +
+      "&po=1&np=1&fltt=2&invt=2&fid=f3&fs=" +
+      encodeURIComponent("b:" + bk) +
+      "&fields=" +
+      fields
+    );
+  }
+
   function ulistUrl(secids) {
     const fields = "f12,f14,f2,f3,f8,f9,f10,f20,f21,f23,f115";
     return (
@@ -325,6 +361,58 @@
       secid +
       "&fields=f43,f57,f58,f170,f162,f167,f116,f117"
     );
+  }
+
+  function parseListRow(row, sectorId, tip) {
+    const code = String(row.f12 || "");
+    const name = String(row.f14 || "");
+    if (!/^\d{6}$/.test(code) || !isCleanName(name)) return null;
+    if (!/^(60|00|30|68)\d{4}$/.test(code)) return null;
+    return {
+      code,
+      name,
+      tip: tip || "",
+      sectorId,
+      isCore: false,
+      price: num(row.f2),
+      changePct: num(row.f3),
+      turnover: num(row.f8),
+      peDynamic: num(row.f9),
+      volumeRatio: num(row.f10),
+      mcap: num(row.f20),
+      floatMcap: num(row.f21),
+      pb: num(row.f23),
+      peTtm: num(row.f115) || num(row.f9),
+    };
+  }
+
+  async function fetchBoardRows(bk) {
+    const pz = 100;
+    const all = [];
+    let total = null;
+    for (let pn = 1; pn <= 20; pn++) {
+      let page = null;
+      let pageTotal = null;
+      for (const host of CLIST_HOSTS) {
+        try {
+          const data = await fetchJsonp(boardListUrl(host, bk, pn, pz), 16000);
+          const diff = data?.data?.diff;
+          pageTotal = num(data?.data?.total) || null;
+          if (Array.isArray(diff)) {
+            page = diff;
+            break;
+          }
+        } catch (_) {
+          /* try next host */
+        }
+      }
+      if (!page || !page.length) break;
+      all.push(...page);
+      if (total == null && pageTotal) total = pageTotal;
+      if (page.length < pz) break;
+      if (total != null && all.length >= total) break;
+    }
+    return all;
   }
 
   function parseUlistRow(row) {
@@ -366,16 +454,18 @@
     return out;
   }
 
-  // 笔记点名池很小：只挡无行情，按短/中评分排序，避免“点了像没反应”
+  // 全成分池更大：挡无行情 / 涨停疯涨，笔记核心额外加权
   function passesShort(s) {
     if (!s.price || s.price <= 0) return false;
     if (Math.abs(s.changePct) > 11) return false;
+    if (!s.isCore && s.mcap > 0 && s.mcap < 2e9) return false;
     return true;
   }
 
   function passesMid(s) {
     if (!s.price || s.price <= 0) return false;
     if (Math.abs(s.changePct) > 11) return false;
+    if (!s.isCore && s.mcap > 0 && s.mcap < 5e9) return false;
     return true;
   }
 
@@ -403,7 +493,149 @@
       bonus -= 4;
       signals.push("阶段权重·等二次（降追高分）");
     }
+    if (s.isCore) {
+      bonus += 12;
+      signals.push("笔记点名·推荐核心");
+    }
     return { bonus, note: signals.join(" · ") };
+  }
+
+  function roundPrice(v) {
+    if (v == null || Number.isNaN(v)) return null;
+    if (v >= 10) return Math.round(v * 100) / 100;
+    return Math.round(v * 1000) / 1000;
+  }
+
+  function pctPrice(v) {
+    const r = roundPrice(v);
+    return r == null ? "--" : String(r);
+  }
+
+  function sma(closes, n) {
+    if (!closes || closes.length < n) return null;
+    let sum = 0;
+    for (let i = closes.length - n; i < closes.length; i++) sum += closes[i];
+    return sum / n;
+  }
+
+  async function fetchDayKlinesBoard(secid) {
+    const url =
+      "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=" +
+      encodeURIComponent(secid) +
+      "&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1&end=20500101&lmt=260";
+    const data = await fetchJsonp(url, 16000);
+    const rows = data?.data?.klines;
+    if (!Array.isArray(rows) || !rows.length) return [];
+    return rows.map((line) => {
+      const p = String(line).split(",");
+      return {
+        open: parseFloat(p[1]),
+        close: parseFloat(p[2]),
+        high: parseFloat(p[3]),
+        low: parseFloat(p[4]),
+      };
+    });
+  }
+
+  function buildBoardPriceTargets(klines, price) {
+    const px = price > 0 ? price : klines[klines.length - 1]?.close || 0;
+    if (!px || !klines.length) {
+      return {
+        buyText: pctPrice(px * 0.99),
+        sellText: pctPrice(px * 1.02),
+        stopText: pctPrice(px * 0.985),
+        takeProfitText: pctPrice(px * 1.05),
+        buyNote: "K 线不足，价格仅作粗略参考。",
+        sellNote: "K 线不足，价格仅作粗略参考。",
+        stopNote: "放量跌破止损参考且收不回，当笔逻辑失效。",
+        takeProfitNote: "靠近上方粗略止盈带可分批减。",
+      };
+    }
+    const closes = klines.map((k) => k.close);
+    const highs = klines.map((k) => k.high);
+    const lows = klines.map((k) => k.low);
+    const ma20 = sma(closes, 20);
+    const ma99 = sma(closes, 99);
+    const ma128 = sma(closes, 128);
+    const ma225 = sma(closes, 225);
+    const win = Math.min(20, highs.length);
+    const prev20High = Math.max(...highs.slice(-win));
+    const prev20Low = Math.min(...lows.slice(-win));
+
+    const supports = [
+      { name: "MA20", v: ma20 },
+      { name: "MA99", v: ma99 },
+      { name: "MA128", v: ma128 },
+      { name: "MA225", v: ma225 },
+      { name: "近20日低", v: prev20Low },
+    ]
+      .filter((x) => x.v != null && x.v <= px * 1.002)
+      .sort((a, b) => b.v - a.v);
+    const pressures = [
+      { name: "前高/平台", v: prev20High },
+      { name: "MA99", v: ma99 },
+      { name: "MA128", v: ma128 },
+      { name: "MA225", v: ma225 },
+      { name: "MA20", v: ma20 },
+    ]
+      .filter((x) => x.v != null && x.v >= px * 0.998)
+      .sort((a, b) => a.v - b.v);
+
+    const buyAnchor = supports[0] || { name: "现价回踩", v: px * 0.99 };
+    const sellAnchor = pressures[0] || { name: "现价上方", v: px * 1.02 };
+    const buyCore = buyAnchor.v;
+    const sellCore = sellAnchor.v;
+    const buyLow = roundPrice(Math.min(buyCore, px) * 0.995);
+    const buyHigh = roundPrice(Math.min(Math.max(buyCore, buyCore * 1.005), px * 1.002));
+    const sellLow = roundPrice(Math.max(sellCore * 0.995, px * 1.005));
+    const sellHigh = roundPrice(sellCore * 1.008);
+    const stop = roundPrice(buyCore * 0.985);
+    const takeProfit = roundPrice(Math.max(sellCore * 1.02, px * 1.05));
+
+    const buyText =
+      buyLow != null && buyHigh != null
+        ? buyLow === buyHigh
+          ? pctPrice(buyLow)
+          : pctPrice(buyLow) + " – " + pctPrice(buyHigh)
+        : "--";
+    const sellText =
+      sellLow != null && sellHigh != null
+        ? sellLow === sellHigh
+          ? pctPrice(sellLow)
+          : pctPrice(sellLow) + " – " + pctPrice(sellHigh)
+        : "--";
+
+    return {
+      buyText,
+      sellText,
+      stopText: stop != null ? pctPrice(stop) : "--",
+      takeProfitText: takeProfit != null ? pctPrice(takeProfit) : "--",
+      buyNote: "观察买入：参考 " + buyAnchor.name + " " + pctPrice(buyAnchor.v) + " 回踩/确认。",
+      sellNote: "建议卖出：参考 " + sellAnchor.name + " " + pctPrice(sellAnchor.v) + " 分批减。",
+      stopNote: "止损参考：放量跌破 " + (stop != null ? pctPrice(stop) : "支撑") + " 且收不回则失效。",
+      takeProfitNote: "止盈参考：靠近 " + pctPrice(takeProfit) + " 一带可兑现，勿等极端顶。",
+    };
+  }
+
+  async function attachPriceTargets(rows) {
+    const out = [];
+    for (let i = 0; i < rows.length; i++) {
+      const row = rows[i];
+      const secid = toSecId(row.code);
+      let targets = null;
+      if (secid) {
+        try {
+          const klines = await fetchDayKlinesBoard(secid);
+          targets = buildBoardPriceTargets(klines, row.price);
+        } catch (_) {
+          targets = buildBoardPriceTargets([], row.price);
+        }
+      } else {
+        targets = buildBoardPriceTargets([], row.price);
+      }
+      out.push({ ...row, targets });
+    }
+    return out;
   }
 
   function sortedSectorsForDisplay() {
@@ -432,7 +664,7 @@
       '<ol class="stage-rules">' +
       MARKET_STAGE.rules.map((r) => "<li>" + escapeHtml(r) + "</li>").join("") +
       "</ol>" +
-      '<p class="muted-note">展示按「新钱权重」排序（升 → 精选 → 等二次 → 观察）；笔记池名单不变。观察分 ≠ 胜率。</p>' +
+      '<p class="muted-note">展示按「新钱权重」排序；笔记点名票为推荐核心，东财成分全量入筛选池。观察分 ≠ 胜率。</p>' +
       "</div>";
   }
 
@@ -622,45 +854,64 @@
     );
   }
 
+  function stockListItemHtml(s, sector) {
+    const chg = (s.changePct >= 0 ? "+" : "") + s.changePct.toFixed(2) + "%";
+    const cls = s.changePct >= 0 ? "up" : "down";
+    const tag = s.isCore
+      ? '<em class="core-tag">笔记推荐</em>'
+      : '<em class="expand-tag">成分</em>';
+    return (
+      '<li class="sector-stock">' +
+      '<a class="sector-stock-link" href="' +
+      deskHrefFor(s, sector) +
+      '">' +
+      "<div><strong>" +
+      escapeHtml(s.name) +
+      "</strong> " +
+      tag +
+      '<span class="muted"> ' +
+      escapeHtml(s.code) +
+      (s.tip ? " · " + escapeHtml(s.tip) : "") +
+      '</span><span class="sector-go">三逻辑打分 →</span></div>' +
+      '<div class="sector-px ' +
+      cls +
+      '">' +
+      (s.price ? s.price.toFixed(2) : "--") +
+      " <em>" +
+      chg +
+      "</em></div>" +
+      "</a>" +
+      "</li>"
+    );
+  }
+
   function renderSectorCards() {
     if (!els.sectorBoard) return;
     els.sectorBoard.innerHTML = sortedSectorsForDisplay()
       .map((sector) => {
         const pool = state.sectorPools[sector.id] || [];
-        const rows = pool;
+        const cores = pool.filter((s) => s.isCore);
+        const expands = pool
+          .filter((s) => !s.isCore)
+          .slice()
+          .sort((a, b) => b.changePct - a.changePct);
+        const shownExpand = expands.slice(0, SECTOR_CARD_EXPAND_SHOW);
         const w = sector.moneyWeight || "watch";
         const wLabel = WEIGHT_LABEL[w] || w;
-        const body = rows.length
-          ? rows
-              .map((s) => {
-                const chg = (s.changePct >= 0 ? "+" : "") + s.changePct.toFixed(2) + "%";
-                const cls = s.changePct >= 0 ? "up" : "down";
-                return (
-                  '<li class="sector-stock">' +
-                  '<a class="sector-stock-link" href="' +
-                  deskHrefFor(s, sector) +
-                  '">' +
-                  "<div><strong>" +
-                  escapeHtml(s.name) +
-                  "</strong> " +
-                  '<em class="core-tag">笔记</em>' +
-                  '<span class="muted"> ' +
-                  escapeHtml(s.code) +
-                  (s.tip ? " · " + escapeHtml(s.tip) : "") +
-                  '</span><span class="sector-go">三逻辑打分 →</span></div>' +
-                  '<div class="sector-px ' +
-                  cls +
-                  '">' +
-                  (s.price ? s.price.toFixed(2) : "--") +
-                  " <em>" +
-                  chg +
-                  "</em></div>" +
-                  "</a>" +
-                  "</li>"
-                );
-              })
-              .join("")
-          : '<li class="empty-picks">尚未加载，点击上方「加载笔记点名票」。</li>';
+        let body = "";
+        if (!pool.length) {
+          body = '<li class="empty-picks">尚未加载，点击上方「加载板块成分」。</li>';
+        } else {
+          body =
+            cores.map((s) => stockListItemHtml(s, sector)).join("") +
+            shownExpand.map((s) => stockListItemHtml(s, sector)).join("");
+          if (expands.length > shownExpand.length) {
+            body +=
+              '<li class="sector-more muted">另有成分 ' +
+              (expands.length - shownExpand.length) +
+              " 只已入筛选池（卡片仅展示涨幅前列）</li>";
+          }
+        }
         return (
           '<article class="sector-card sector-weight-' +
           escapeHtml(w) +
@@ -713,16 +964,17 @@
           ...quote,
           tip: item.tip || "",
           sectorId: sector.id,
+          isCore: true,
           peTtm: quote.peTtm || quote.peDynamic || 0,
         });
         continue;
       }
-      // 行情失败也保留笔记点名票，避免池子缺人
       byCode.set(item.code, {
         code: item.code,
         name: item.code,
         tip: item.tip || "",
         sectorId: sector.id,
+        isCore: true,
         price: 0,
         changePct: 0,
         turnover: 0,
@@ -734,13 +986,41 @@
         peTtm: 0,
       });
     }
-    return Array.from(byCode.values());
+
+    const boards = sector.boards || [];
+    for (const bk of boards) {
+      try {
+        const rows = await fetchBoardRows(bk);
+        for (const row of rows) {
+          const parsed = parseListRow(row, sector.id, "");
+          if (!parsed) continue;
+          const existing = byCode.get(parsed.code);
+          if (existing) {
+            byCode.set(parsed.code, {
+              ...existing,
+              ...parsed,
+              tip: existing.tip,
+              isCore: !!existing.isCore,
+              sectorId: sector.id,
+            });
+          } else {
+            byCode.set(parsed.code, parsed);
+          }
+        }
+      } catch (_) {
+        /* board optional */
+      }
+    }
+    return Array.from(byCode.values()).sort((a, b) => {
+      if (a.isCore !== b.isCore) return a.isCore ? -1 : 1;
+      return b.changePct - a.changePct;
+    });
   }
 
   async function loadAllSectors() {
     if (!els.loadSectorsBtn) return;
     els.loadSectorsBtn.disabled = true;
-    if (els.sectorStatus) els.sectorStatus.textContent = "正在加载笔记点名票…";
+    if (els.sectorStatus) els.sectorStatus.textContent = "正在加载笔记核心 + 东财板块成分…";
     try {
       for (let i = 0; i < SECTORS.length; i++) {
         const sector = SECTORS[i];
@@ -753,16 +1033,26 @@
       const universeMap = new Map();
       Object.values(state.sectorPools).forEach((list) => {
         list.forEach((s) => {
-          if (!universeMap.has(s.code)) universeMap.set(s.code, s);
+          const prev = universeMap.get(s.code);
+          if (!prev || (s.isCore && !prev.isCore)) universeMap.set(s.code, s);
         });
       });
-      state.universe = Array.from(universeMap.values()).slice(0, SCAN_POOL_CAP);
+      const ranked = Array.from(universeMap.values()).sort((a, b) => {
+        if (a.isCore !== b.isCore) return a.isCore ? -1 : 1;
+        return (b.mcap || 0) - (a.mcap || 0);
+      });
+      state.universe = ranked.slice(0, SCAN_POOL_CAP);
+      const coreCount = state.universe.filter((s) => s.isCore).length;
       if (els.sectorStatus) {
         els.sectorStatus.textContent =
-          "笔记点名池已就绪 · 合计去重 " + state.universe.length + " 只（可点下方全员筛选）";
+          "板块池就绪 · 去重 " +
+          state.universe.length +
+          " 只（笔记核心 " +
+          coreCount +
+          "）· 可点下方全员筛选";
       }
       if (els.scanMeta) {
-        els.scanMeta.textContent = "笔记池 " + state.universe.length + " 只待筛选";
+        els.scanMeta.textContent = "筛选池 " + state.universe.length + " 只待打分";
       }
     } catch (err) {
       if (els.sectorStatus) els.sectorStatus.textContent = "加载失败：" + (err?.message || String(err));
@@ -782,6 +1072,32 @@
         const chg = (r.changePct >= 0 ? "+" : "") + r.changePct.toFixed(2) + "%";
         const cls = r.changePct >= 0 ? "up" : "down";
         const deskHref = deskHrefFor(r, sector);
+        const t = r.targets;
+        const targetsHtml = t
+          ? '<div class="price-targets board-price-targets">' +
+            '<div class="price-grid">' +
+            '<div class="price-card" data-kind="buy"><span>观察买入价</span><strong>' +
+            escapeHtml(t.buyText) +
+            "</strong><p>" +
+            escapeHtml(t.buyNote) +
+            "</p></div>" +
+            '<div class="price-card" data-kind="sell"><span>建议卖出价</span><strong>' +
+            escapeHtml(t.sellText) +
+            "</strong><p>" +
+            escapeHtml(t.sellNote) +
+            "</p></div>" +
+            '<div class="price-card" data-kind="stop"><span>止损参考</span><strong>' +
+            escapeHtml(t.stopText) +
+            "</strong><p>" +
+            escapeHtml(t.stopNote) +
+            "</p></div>" +
+            '<div class="price-card" data-kind="take"><span>止盈参考</span><strong>' +
+            escapeHtml(t.takeProfitText) +
+            "</strong><p>" +
+            escapeHtml(t.takeProfitNote) +
+            "</p></div>" +
+            "</div></div>"
+          : '<p class="muted-note">价格带计算中…</p>';
         return (
           '<article class="pick-card board-rank-card">' +
           '<a class="board-rank-link" href="' +
@@ -795,6 +1111,7 @@
           escapeHtml(r.code) +
           " · " +
           escapeHtml(r.name) +
+          (r.isCore ? ' <em class="core-tag">笔记推荐</em>' : "") +
           "</p>" +
           '<h3 class="pick-title">' +
           escapeHtml(sector?.name || "板块池") +
@@ -817,6 +1134,7 @@
           '<p class="pick-why">' +
           escapeHtml((r.signals || []).slice(0, 3).join("；")) +
           "</p>" +
+          targetsHtml +
           '<p class="sector-go">点进三逻辑打分 →</p>' +
           "</a>" +
           "</article>"
@@ -830,7 +1148,7 @@
     if (!state.universe.length) {
       if (els.scanError) {
         els.scanError.hidden = false;
-        els.scanError.textContent = "笔记池还没好，请稍等自动加载完成，或先点上方「加载笔记点名票」。";
+        els.scanError.textContent = "板块池还没好，请稍等自动加载完成，或先点上方「加载板块成分」。";
       }
       const sectors = document.getElementById("sectors");
       if (sectors) sectors.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -856,6 +1174,7 @@
           ...q,
           tip: item.tip,
           sectorId: item.sectorId,
+          isCore: !!item.isCore,
           peTtm: q.peTtm || q.peDynamic || item.peTtm || 0,
         };
       });
@@ -880,19 +1199,35 @@
 
       renderRankList(els.shortList, shortRows, "短期画像下暂无过线标的。");
       renderRankList(els.midList, midRows, "中期画像下暂无过线标的。");
+
+      if (els.scanStatus) {
+        els.scanStatus.hidden = false;
+        els.scanStatus.textContent = "打分完成，正在计算买卖价与止损/止盈参考…";
+      }
+      const [shortWithPx, midWithPx] = await Promise.all([
+        attachPriceTargets(shortRows),
+        attachPriceTargets(midRows),
+      ]);
+      renderRankList(els.shortList, shortWithPx, "短期画像下暂无过线标的。");
+      renderRankList(els.midList, midWithPx, "中期画像下暂无过线标的。");
+
       if (els.scanStatus) {
         els.scanStatus.hidden = false;
         els.scanStatus.textContent =
-          "筛选完成 · 短期 " + shortRows.length + " · 中期 " + midRows.length + " · 结果在下方两栏";
+          "筛选完成 · 短期 " +
+          shortWithPx.length +
+          " · 中期 " +
+          midWithPx.length +
+          " · 已附买卖价/止损止盈";
       }
       if (els.scanMeta) {
         els.scanMeta.textContent =
           "池内 " +
           refreshed.length +
           " · 短期 " +
-          shortRows.length +
+          shortWithPx.length +
           " · 中期 " +
-          midRows.length +
+          midWithPx.length +
           " · 观察分≠胜率";
       }
       const resultsAnchor = document.getElementById("boardScanStatus") || document.getElementById("scan");
