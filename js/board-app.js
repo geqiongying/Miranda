@@ -1508,6 +1508,7 @@
           '<a class="board-rank-link" href="' +
           deskHref +
           '">' +
+          '<div class="board-rank-body">' +
           '<div class="pick-top">' +
           "<div>" +
           '<p class="pick-code">' +
@@ -1519,7 +1520,7 @@
           " " +
           badge +
           "</p>" +
-          '<h3 class="pick-title">' +
+          '<h3 class="pick-title board-rank-title">' +
           escapeHtml(sector?.name || "板块池") +
           " · " +
           escapeHtml(WEIGHT_LABEL[sector?.moneyWeight] || "") +
@@ -1544,6 +1545,7 @@
           "</p>" +
           enginesHtml +
           targetsHtml +
+          "</div>" +
           '<p class="sector-go">点进三逻辑台细看 →</p>' +
           "</a>" +
           "</article>"
