@@ -14,7 +14,7 @@ Miranda 的私人 A 股学习站：**均线手记**、**量能操盘台**、**�
 | 均线手记 | `ma.html` | 买点 A/B/C、卖点 A/B；`data-engine="ma"` |
 | 量能操盘台 | `coach.html` | 买点 V/Ctl/H、卖点 V；`data-engine="volume"` |
 | 五哥笔记台 | `wuge.html` | 试盘线 / 龙头近似；`data-engine="wuge"` |
-| 板块观察台 | `board.html` | 板块推荐池 → 池内短/中期打分；点股票进三逻辑台 |
+| 板块观察台 | `board.html` | 笔记点名池 + 阶段门/新钱权重 → 池内短/中期打分；点股票进三逻辑台 |
 | 三逻辑打分台 | `desk.html` | 单票分栏跑均线 / 量能 / 五哥（互不混用） |
 | 微信推送 | `push.html` | 收盘盯盘、每日观察菜单和晚饭菜单通过 PushPlus 发到微信 |
 
@@ -26,7 +26,8 @@ Miranda 的私人 A 股学习站：**均线手记**、**量能操盘台**、**�
 
 老师发言稿：`notes/2026年9月14日学习.pdf`、`notes/2026年9月15日学习.pdf`、`notes/2026年9月15日学习2.pdf`、`notes/2026年9月21日学习.pdf`、`notes/2026年10月7日学习.pdf`（根目录亦有 `10-07 中国创新药BD出海与投资策略.pdf`）  
 要点摘要：`notes/teacher-speech.md`  
-理论骨架：`notes/sector-theory.md`
+理论骨架：`notes/sector-theory.md`  
+买入门闩：`notes/buy-gate.md`（阶段门 · 新钱权重 · 三引擎同向）
 
 当前主线池：化肥、大炼化、化纤、煤化工、煤炭资源、液冷、光纤、光模块/光芯片、存储、MLCC、ABF 膜/载板、PTFE/M10、AI PCB。
 
