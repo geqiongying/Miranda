@@ -1,259 +1,224 @@
 (() => {
-  // 排序与推荐按 Miranda 当下行情逻辑（阶段权重 + 短/中画像 + 三逻辑分），不再按笔记加权
-  // 笔记点名仅作池内样本标注；页面展示按 moneyWeight（升→精选→等二次→观察）重排
+  // Miranda 当下行情逻辑：阶段权重 + 短/中画像 + 三逻辑；不引用课堂笔记口径
+  // 展示按 moneyWeight（升→精选→等二次→观察）；core 仅作板块卡锚点代码
   const SECTORS = [
     {
-      id: "aipcb",
-      name: "AI PCB",
-      thesis: "K 型分化：只盯 AI 相关高阶板，不看传统 FR4 消费板。材料看生益，工艺 MSAP 看沪电/景旺/鹏鼎，成品看深南/胜宏。已炒一轮，操作勿追高。来源 09-15 学习2。",
-      preferredHorizon: "both",
-      moneyWeight: "wait",
-      gateHint: "等二次：缩量回踩 / 分歧转一致，禁止突破追高",
-      boards: ["BK0877", "BK1340"],
-      core: [
-        { code: "600183", tip: "生益科技 · 覆铜板（转写生意）" },
-        { code: "002463", tip: "沪电 · MSAP（转写铜底/万科）" },
-        { code: "603228", tip: "景旺 · MSAP" },
-        { code: "002938", tip: "鹏鼎控股 · MSAP" },
-        { code: "002916", tip: "深南电路 · 成品板（转写生产电路）" },
-        { code: "300476", tip: "胜宏科技 · AI 高阶板（转写盛宏）" },
-      ],
-    },
-    {
-      id: "pharma",
-      name: "医药",
-      thesis: "只谈创新药 BD 出海，不谈仿制/集采老逻辑。看首付款勿看总包；CDMO 卖铲逻辑最硬。港股信达等见摘要。来源 10-07 学习。",
+      id: "newenergy",
+      name: "新能源",
+      thesis: "成长杀估值期优先「订单/政策可兑现」：储能与电网设备更贴近资本开支落地；光伏与笼统新能源主题先降权。",
       preferredHorizon: "both",
       moneyWeight: "elevate",
-      gateHint: "新钱可前置；看首付款与经常性收入，CDMO 优先",
-      boards: ["BK1106", "BK1044", "BK1146"],
+      gateHint: "新钱升：储能+电网回踩确认；少碰纯主题光伏",
+      boards: ["BK0989", "BK0457", "BK1031"],
       core: [
-        { code: "002821", tip: "CDMO 优先 · 凯莱英（转写凯莱因/00281）" },
-        { code: "603259", tip: "CDMO 龙头 · 药明康德（价高注意双顶）" },
-        { code: "600276", tip: "创新药 · 恒瑞（肿瘤+减肥 · 小雷后爬坡）" },
-        { code: "688506", tip: "ADC · 百利天恒（三阴乳腺癌）" },
-        { code: "688331", tip: "双抗/ADC · 荣昌生物（警惕一次性扭亏）" },
-        { code: "603087", tip: "减肥药 · 甘李药业（出海点名）" },
-        { code: "688235", tip: "创新药 · 百济神州（长期 BD）" },
-        { code: "002422", tip: "科伦药业 · 科伦博泰相关" },
-        { code: "603127", tip: "实验猴弹性 · 昭衍新药（转写昭元/张新奥）" },
-        { code: "002653", tip: "授权收入观察 · 海思科（一次性到账注意）" },
-      ],
-    },
-    {
-      id: "mlcc",
-      name: "MLCC",
-      thesis: "多层陶瓷电容：日韩涨价 + AI 服务器用量跳升；高端国产落后，讲话口径偏国产替代概念，业绩或滞后到三四季度。",
-      preferredHorizon: "both",
-      moneyWeight: "select",
-      gateHint: "精选卖铲 / 全产业链，需量能确认",
-      boards: ["BK0890", "BK1339"],
-      core: [
-        { code: "300408", tip: "全产业链 · 原料到成品" },
-        { code: "000636", tip: "英伟达服务器认证相关（转写凤凰高科）" },
-        { code: "300285", tip: "陶瓷粉卖铲人 · 供三星/风华" },
-        { code: "002138", tip: "跟涨观察 · 纯正度弱于前三" },
+        { code: "300274", tip: "储能" },
+        { code: "300750", tip: "储能电芯" },
+        { code: "600406", tip: "电网自动化" },
+        { code: "601179", tip: "电网设备" },
+        { code: "600089", tip: "电网/特高压" },
+        { code: "000400", tip: "电网" },
+        { code: "002028", tip: "电网" },
+        { code: "600312", tip: "电网" },
       ],
     },
     {
       id: "memory",
       name: "存储",
-      thesis: "AI 换爹后的周期+成长：讲话更看原厂 / 接口芯片，跳过模组与纯设计大仓位；HBM 仍是短板。",
+      thesis: "周期修复可精选：优先原厂与接口环节，模组弹性票波动大、兑现差，适合回踩后的精选仓而非追涨。",
       preferredHorizon: "both",
       moneyWeight: "select",
-      gateHint: "精选原厂 / 接口；模组跳过",
+      gateHint: "精选原厂/接口；模组谨慎",
       boards: ["BK1137", "BK1152"],
       core: [
-        { code: "688825", tip: "长鑫 · DRAM 原厂（勿盲目大仓）" },
-        { code: "688008", tip: "澜起 · 内存接口双寡头" },
-        { code: "603986", tip: "设计全品类 · 讲话建议跳过大仓" },
-        { code: "000021", tip: "封测 · 美光/长鑫相关" },
-        { code: "600667", tip: "封测 · 海力士链" },
-        { code: "600584", tip: "封测龙头之一" },
-        { code: "002156", tip: "封测 · HBM 封装突破中" },
-        { code: "688525", tip: "模组弹性大 · 利润逻辑变弱" },
-        { code: "301308", tip: "模组龙头 · 同上谨慎" },
+        { code: "688825", tip: "DRAM 原厂" },
+        { code: "688008", tip: "内存接口" },
+        { code: "000021", tip: "封测" },
+        { code: "600584", tip: "封测" },
+        { code: "002156", tip: "封测" },
+      ],
+    },
+    {
+      id: "mlcc",
+      name: "MLCC",
+      thesis: "被动元件涨价与 AI 服务器用量是中期逻辑；短线拥挤时只做回踩精选，不追连板叙事。",
+      preferredHorizon: "both",
+      moneyWeight: "select",
+      gateHint: "精选产业链，需量能回踩确认",
+      boards: ["BK0890", "BK1339"],
+      core: [
+        { code: "300408", tip: "全产业链" },
+        { code: "000636", tip: "陶瓷电容" },
+        { code: "300285", tip: "粉料" },
       ],
     },
     {
       id: "abf",
       name: "ABF 膜",
-      thesis: "高端载板核心材料：味之素垄断到约 2030；国产替代看兴森、深南；莲花偏弹性概念。来源 09-15 学习。",
+      thesis: "高端载板材料国产替代仍是结构性机会，但弹性概念票噪声大；精选龙头、等回踩。",
       preferredHorizon: "both",
       moneyWeight: "select",
-      gateHint: "精选国产替代龙头，勿追概念弹性票",
+      gateHint: "精选龙头，勿追概念弹性",
       boards: ["BK0877"],
       core: [
-        { code: "002436", tip: "载板领先 · 英伟达/华为链（转写新生）" },
-        { code: "002916", tip: "深南 · PCB/载板大厂（转写生产电路）" },
-        { code: "600186", tip: "宣称国产 ABF · 弹性/偏妖" },
+        { code: "002436", tip: "载板" },
+        { code: "002916", tip: "PCB/载板" },
+      ],
+    },
+    {
+      id: "pharma",
+      name: "医药",
+      thesis: "创新药仍属成长估值敏感带：可精选有订单/管线兑现的标的，但不再作为新钱唯一前置主线。",
+      preferredHorizon: "both",
+      moneyWeight: "select",
+      gateHint: "精选回踩；不因叙事单独升仓",
+      boards: ["BK1106", "BK1044", "BK1146"],
+      core: [
+        { code: "002821", tip: "CDMO" },
+        { code: "603259", tip: "CDMO" },
+        { code: "600276", tip: "创新药" },
+        { code: "688235", tip: "创新药" },
+        { code: "002422", tip: "创新药" },
+      ],
+    },
+    {
+      id: "aipcb",
+      name: "AI PCB",
+      thesis: "高阶板主题已交易充分：阶段门默认等二次（缩量回踩/分歧转一致），禁止放量追突破。",
+      preferredHorizon: "both",
+      moneyWeight: "wait",
+      gateHint: "等二次：回踩确认，禁止追高",
+      boards: ["BK0877", "BK1340"],
+      core: [
+        { code: "600183", tip: "覆铜板" },
+        { code: "002463", tip: "MSAP" },
+        { code: "603228", tip: "MSAP" },
+        { code: "002938", tip: "MSAP" },
+        { code: "002916", tip: "成品板" },
+        { code: "300476", tip: "高阶板" },
       ],
     },
     {
       id: "optical",
       name: "光芯片",
-      thesis: "顺着整条链看：模块赚规模钱，光芯片 / DSP 才是发动机。A 股高端 DSP 讲话口径先放弃；CPO 不是可插拔模块。",
+      thesis: "光模块链估值仍偏贵、波动大；等杀估值后的回踩，不抢反弹第一波。",
       preferredHorizon: "both",
       moneyWeight: "wait",
-      gateHint: "等二次：光模块杀估值期，回踩确认再动手",
+      gateHint: "等二次：回踩确认再动手",
       boards: ["BK1136", "BK1128"],
       core: [
-        { code: "300308", tip: "光模块海外链 · 光老大" },
-        { code: "300502", tip: "光模块海外链" },
-        { code: "000988", tip: "华工 · 偏国内亦有出口" },
-        { code: "002281", tip: "光迅 · IDM 全产业链" },
-        { code: "002384", tip: "东山精密 · 模块五家之一" },
-        { code: "688498", tip: "国产光芯片领军（源杰）" },
-        { code: "002428", tip: "磷化铟衬底 · 云南锗业" },
+        { code: "300308", tip: "光模块" },
+        { code: "300502", tip: "光模块" },
+        { code: "000988", tip: "光通信" },
+        { code: "002281", tip: "光器件" },
+        { code: "688498", tip: "光芯片" },
       ],
     },
     {
       id: "opticfiber",
       name: "光纤",
-      thesis: "光通信路基：AI 机柜光纤用量抬升；龙头长飞最纯，亨通 / 烽火可看，注意估值与扩产时间差。",
+      thesis: "跟随光通信资本开支，但单独弹性有限；等二次、不单独追高。",
       preferredHorizon: "mid",
       moneyWeight: "wait",
-      gateHint: "等二次：跟随光通信链，勿单独追高",
+      gateHint: "等二次：跟随光通信链",
       boards: ["BK1660"],
       core: [
-        { code: "601869", tip: "光棒工艺最全 · 最纯" },
-        { code: "600487", tip: "光纤龙头之一 · 散户多" },
-        { code: "600498", tip: "烽火 · 业务较杂" },
+        { code: "601869", tip: "光纤" },
+        { code: "600487", tip: "光纤" },
+        { code: "600498", tip: "光通信" },
       ],
     },
     {
       id: "ptfe",
       name: "PTFE",
-      thesis: "AI 板材升级到 M10：PTFE（聚四氟乙烯）是核心树脂；讲话点名昊华、肯特，东岳仅捎带。勿追高，等二次叙事。来源 09-15 学习2。",
+      thesis: "高频板材材料故事易被主题资金放大；已交易过的方向默认等二次。",
       preferredHorizon: "both",
       moneyWeight: "wait",
-      gateHint: "等二次叙事；已炒一轮勿追高",
+      gateHint: "等二次：勿追主题高潮",
       boards: ["BK1424", "BK0690"],
       core: [
-        { code: "600378", tip: "昊华 · 氟化工龙头（转写浩华）" },
-        { code: "301591", tip: "肯特股份 · PTFE 相关" },
+        { code: "600378", tip: "氟化工" },
+        { code: "301591", tip: "PTFE" },
       ],
     },
     {
       id: "liquidcool",
       name: "液冷",
-      thesis: "PUE 政策把液冷从可选项推成刚需；当下以冷板为主。看 CDU、冷板、快接头、氟化液、泵。已涨多的勿追高。",
+      thesis: "数据中心散热是中期需求，但短线涨幅与拥挤度高；只等缩量回踩。",
       preferredHorizon: "both",
       moneyWeight: "wait",
-      gateHint: "等二次：已涨多，缩量回踩再说",
+      gateHint: "等二次：缩量回踩再说",
       boards: ["BK1138"],
       core: [
-        { code: "002837", tip: "CDU / 系统级一线" },
-        { code: "301018", tip: "CDU · 国产 / 华为链" },
-        { code: "300990", tip: "CDU · 机架式" },
-        { code: "300499", tip: "CDU / 浸没静默观察" },
-        { code: "300602", tip: "微通道冷板" },
-        { code: "301128", tip: "冷板 + 快接头 · 华为链" },
-        { code: "002126", tip: "冷板相关" },
-        { code: "002179", tip: "UQD 快接头龙头" },
-        { code: "002475", tip: "快接头供应链" },
-        { code: "600160", tip: "氟化液大厂" },
-        { code: "300037", tip: "半导体冷却液" },
-        { code: "605020", tip: "电子氟化液后来者" },
-        { code: "002536", tip: "液冷水泵 · 订单可见" },
-        { code: "603757", tip: "屏蔽泵竞争者" },
-        { code: "300547", tip: "管路 / 软管" },
-      ],
-    },
-    {
-      id: "newenergy",
-      name: "新能源",
-      thesis: "发电→储能→输电一条链。讲话重点盯储能与电网，风电次之；光伏少碰，动力电池暂缓。勿买笼统新能源 ETF。来源 09-21 学习。",
-      preferredHorizon: "both",
-      moneyWeight: "select",
-      gateHint: "只做储能+电网；光伏少碰；不买笼统 ETF",
-      boards: ["BK0989", "BK0457", "BK1031"],
-      core: [
-        { code: "300274", tip: "储能优先 · 阳光电源（逆变器+储能）" },
-        { code: "300750", tip: "储能优先 · 宁德时代（储能电芯）" },
-        { code: "600406", tip: "电网优先 · 国电南瑞（自动化/二次设备）" },
-        { code: "601179", tip: "电网优先 · 中国西电（换流变/GIS）" },
-        { code: "600089", tip: "电网 · 特变电工（换流变龙头 · 业务较杂）" },
-        { code: "600550", tip: "电网 · 保变电气（换流变三家之一）" },
-        { code: "000400", tip: "电网 · 许继电气（换流阀）" },
-        { code: "002028", tip: "电网 · 思源电气（GIS）" },
-        { code: "600312", tip: "电网 · 平高电气（GIS）" },
-        { code: "002270", tip: "电网零件 · 华明装备（分接开关）" },
-        { code: "002606", tip: "电网零件 · 大连电瓷（绝缘子 · 转写大连电池）" },
-        { code: "300831", tip: "电网零件 · ST派瑞（晶闸管 · 处罚风险）" },
-        { code: "002202", tip: "风电 · 金风科技（整机龙头）" },
-        { code: "603606", tip: "风电 · 东方电缆（海缆 · 转写东方电脑）" },
-        { code: "601012", tip: "光伏少碰 · 隆基绿能（绿王）" },
-        { code: "002129", tip: "光伏少碰 · TCL中环" },
-        { code: "603806", tip: "光伏辅材 · 福斯特（胶膜卖铲）" },
+        { code: "002837", tip: "CDU" },
+        { code: "301018", tip: "CDU" },
+        { code: "002179", tip: "快接头" },
+        { code: "600160", tip: "氟化液" },
+        { code: "002536", tip: "液冷泵" },
       ],
     },
     {
       id: "fertilizer",
       name: "化肥",
-      thesis: "吃的线：磷 / 氮 / 钾龙头。讲话口径可做超短，复合肥略过；价格有限价，弹性偶发。",
+      thesis: "周期品、弹性偶发；不占新钱主仓，仅作观察。",
       preferredHorizon: "short",
       moneyWeight: "watch",
-      gateHint: "观察短线弹性，不占主仓",
+      gateHint: "观察，不占主仓",
       boards: ["BK1435", "BK1432", "BK1434"],
       core: [
-        { code: "600096", tip: "磷肥龙头 · 矿化一体" },
-        { code: "600426", tip: "氮肥 / 尿素 · 煤化工交叉" },
-        { code: "000792", tip: "钾肥龙头 · 察尔汗盐湖" },
+        { code: "600096", tip: "磷肥" },
+        { code: "600426", tip: "氮肥" },
+        { code: "000792", tip: "钾肥" },
       ],
     },
     {
       id: "refining",
       name: "大炼化",
-      thesis: "穿的线上游：炼化一体化偏中长线；无中长思维勿碰。优先龙头，卫星化学作丙烯补充。",
+      thesis: "中长线周期资产；当前阶段不占新钱权重。",
       preferredHorizon: "mid",
       moneyWeight: "watch",
-      gateHint: "观察；无中长思维勿碰",
+      gateHint: "观察",
       boards: ["BK1274"],
       core: [
-        { code: "600346", tip: "大炼化优先观察" },
-        { code: "002493", tip: "芳烃 / 烯烃" },
-        { code: "000301", tip: "盛虹 · 差异化路线" },
-        { code: "002648", tip: "丙烯 / 乙二醇蓝筹" },
+        { code: "600346", tip: "炼化" },
+        { code: "002493", tip: "炼化" },
+        { code: "002648", tip: "化工" },
       ],
     },
     {
       id: "fiberchem",
       name: "化纤",
-      thesis: "涤纶长丝 / 氨纶等：中长线；讲话点名桐昆、华峰，江南高纤偏弹性。",
+      thesis: "中长线周期；非当前回踩主线。",
       preferredHorizon: "mid",
       moneyWeight: "watch",
-      gateHint: "观察中长线，非当前新钱主线",
+      gateHint: "观察",
       boards: ["BK1413", "BK1412", "BK0471"],
       core: [
-        { code: "601233", tip: "涤纶长丝龙头" },
-        { code: "002064", tip: "氨纶龙头 · 非万华" },
-        { code: "600527", tip: "小票弹性观察" },
+        { code: "601233", tip: "涤纶" },
+        { code: "002064", tip: "氨纶" },
       ],
     },
     {
       id: "coalchem",
       name: "煤化工",
-      thesis: "盯油价黄金点约 85 美元（约 75–95）。宝丰偏基本面，华鲁次之，金牛偏高弹性。",
+      thesis: "跟油价带波动；观察仓，不抢新钱。",
       preferredHorizon: "mid",
       moneyWeight: "watch",
       gateHint: "观察；盯油价带",
       boards: ["BK1419", "BK0492"],
       core: [
-        { code: "600989", tip: "基本面优先" },
-        { code: "600426", tip: "煤化工 + 氮肥" },
-        { code: "600722", tip: "高弹性 · 波动大" },
+        { code: "600989", tip: "煤化工" },
+        { code: "600426", tip: "煤化工" },
       ],
     },
     {
       id: "coal",
       name: "煤炭资源",
-      thesis: "讲话捎带：后续或单独讲资源类；现阶段先盯兖矿能源。",
+      thesis: "红利/资源属性可观察，但不作为成长杀估值期的新钱主线。",
       preferredHorizon: "mid",
       moneyWeight: "watch",
-      gateHint: "观察红利属性，样本仓",
+      gateHint: "观察红利属性",
       boards: ["BK0437", "BK1250"],
-      core: [{ code: "600188", tip: "煤炭蓝筹样本" }],
+      core: [{ code: "600188", tip: "煤炭" }],
     },
   ];
 
@@ -261,12 +226,12 @@
   const MARKET_STAGE = {
     id: "growth-derate",
     label: "成长杀估值 · 回踩优先",
-    asOf: "2026-12-28",
+    asOf: "2026-12-29",
     summary:
-      "Miranda 口径：成长杀估值未结束，新钱优先「有兑现/可回踩」的方向；科技硬件拥挤段先等二次。排序按阶段权重 + 行情画像 + 三逻辑，不按笔记名次。",
+      "成长杀估值未结束：新钱优先「有兑现、可回踩」的方向；拥挤科技硬件先等二次。排序=阶段权重 + 行情画像 + 三逻辑。",
     rules: [
       "阶段门：只做回踩 / 缩半确认，禁止放量追突破",
-      "板块门：医药新钱升；存储·MLCC·ABF·新能源（储能+电网）精选；AI PCB/光/液冷/PTFE 等二次；周期观察",
+      "板块门：新能源（储能+电网）新钱升；存储·MLCC·ABF·医药精选；AI PCB/光/液冷/PTFE 等二次；周期观察",
       "引擎门：上榜后给均线/量能/五哥三逻辑分；三栏同向才标「建议关注」",
     ],
   };
@@ -759,7 +724,7 @@
     return out;
   }
 
-  // 全成分池：挡无行情 / 极端涨跌；市值门槛对全员一视同仁（不再因笔记放宽/加权）
+  // 全成分池：挡无行情 / 极端涨跌；市值门槛对全员一视同仁
   function passesShort(s) {
     if (!s.price || s.price <= 0) return false;
     if (Math.abs(s.changePct) > 11) return false;
@@ -1199,7 +1164,7 @@
       '<ol class="stage-rules">' +
       MARKET_STAGE.rules.map((r) => "<li>" + escapeHtml(r) + "</li>").join("") +
       "</ol>" +
-      '<p class="muted-note">排序按 Miranda 行情逻辑（阶段权重 + 画像分 + 三逻辑），不再按笔记名次。观察分 ≠ 胜率。</p>' +
+      '<p class="muted-note">排序按 Miranda 当下行情逻辑（阶段权重 + 画像分 + 三逻辑）。观察分 ≠ 胜率。</p>' +
       "</div>";
   }
 
@@ -1354,6 +1319,7 @@
     sectorPools: {},
     universe: [],
     loadingSectors: false,
+    autoScannedOnce: false,
   };
 
   const els = {
@@ -1393,9 +1359,7 @@
   function stockListItemHtml(s, sector) {
     const chg = (s.changePct >= 0 ? "+" : "") + s.changePct.toFixed(2) + "%";
     const cls = s.changePct >= 0 ? "up" : "down";
-    const tag = s.isCore
-      ? '<em class="expand-tag">样本</em>'
-      : '<em class="expand-tag">成分</em>';
+    const tag = '<em class="expand-tag">成分</em>';
     return (
       '<li class="sector-stock">' +
       '<a class="sector-stock-link" href="' +
@@ -1542,6 +1506,7 @@
     if (!els.loadSectorsBtn) return;
     if (state.loadingSectors) return;
     state.loadingSectors = true;
+    state.autoScannedOnce = false;
     els.loadSectorsBtn.disabled = true;
     if (els.sectorStatus) els.sectorStatus.textContent = "正在加载板块全成分（行情逻辑池）…";
     if (els.scanMeta) els.scanMeta.textContent = "板块池加载中…";
@@ -1655,10 +1620,16 @@
             state.universe.length +
             " 只（有行情 " +
             quoted +
-            "）· 按行情逻辑排序，可点下方全员筛选";
+            "）· 可回上方看推荐";
         }
         if (els.scanMeta) {
-          els.scanMeta.textContent = "筛选池 " + state.universe.length + " 只待打分";
+          els.scanMeta.textContent = "筛选池 " + state.universe.length + " 只 · 自动筛选中…";
+        }
+        if (!state.autoScannedOnce) {
+          state.autoScannedOnce = true;
+          queueMicrotask(() => {
+            if (typeof runPoolScan === "function") runPoolScan();
+          });
         }
       }
     } catch (err) {
