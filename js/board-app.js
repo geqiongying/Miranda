@@ -580,7 +580,7 @@
         /* chunk optional */
       }
       finished += 1;
-      if (onProgress) onProgress(finished, chunks.length);
+      if (onProgress) onProgress(finished, chunks.length, out.size);
     });
     return out;
   }
@@ -620,7 +620,7 @@
         /* chunk optional */
       }
       finished += 1;
-      if (onProgress) onProgress(finished, chunks.length);
+      if (onProgress) onProgress(finished, chunks.length, out.size);
     });
     return out;
   }
@@ -641,7 +641,7 @@
         /* continue */
       }
       finished += 1;
-      if (onProgress) onProgress(finished, chunks.length);
+      if (onProgress) onProgress(finished, chunks.length, out.size);
     });
     return out;
   }
@@ -650,27 +650,39 @@
   async function fetchUlistByCodes(codes, onProgress) {
     const unique = Array.from(new Set(codes.filter((c) => /^\d{6}$/.test(c))));
     const out = new Map();
-    const report = (phase, done, total) => {
-      if (onProgress) onProgress({ phase, done, total, got: out.size, need: unique.length });
+    const report = (phase, done, total, batchGot) => {
+      if (onProgress) {
+        onProgress({
+          phase,
+          done,
+          total,
+          got: Math.max(out.size, batchGot || 0),
+          need: unique.length,
+        });
+      }
     };
 
     if (!unique.length) return out;
 
-    const tencent = await fetchTencentQuotes(unique, (done, total) =>
-      report("tencent", done, total)
+    const tencent = await fetchTencentQuotes(unique, (done, total, got) =>
+      report("tencent", done, total, got)
     );
     tencent.forEach((q, code) => out.set(code, q));
 
     const missing = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
     if (missing.length) {
-      const sina = await fetchSinaQuotes(missing, (done, total) => report("sina", done, total));
+      const base = out.size;
+      const sina = await fetchSinaQuotes(missing, (done, total, got) =>
+        report("sina", done, total, base + got)
+      );
       sina.forEach((q, code) => out.set(code, q));
     }
 
     const still = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
     if (still.length) {
-      const em = await fetchEastmoneyQuotesParallel(still, (done, total) =>
-        report("eastmoney", done, total)
+      const base = out.size;
+      const em = await fetchEastmoneyQuotesParallel(still, (done, total, got) =>
+        report("eastmoney", done, total, base + got)
       );
       em.forEach((q, code) => out.set(code, q));
     }
