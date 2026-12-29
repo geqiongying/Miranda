@@ -282,7 +282,11 @@
   const SCAN_POOL_CAP = 1200;
   const SECTOR_CARD_EXPAND_SHOW = 10;
   const QUOTE_CHUNK = 60;
-  const QUOTE_CONCURRENCY = 8;
+  // 手机浏览器同域并发易堵，压到 4；单批/整轮都有硬超时，避免一直卡在「拉行情」
+  const QUOTE_CONCURRENCY = 4;
+  const QUOTE_SCRIPT_TIMEOUT_MS = 4500;
+  const QUOTE_BUDGET_MS = 14000;
+  const QUOTE_ENOUGH_RATIO = 0.5;
   const KLINE_CONCURRENCY = 8;
   const QUOTE_TTL_MS = 90 * 1000;
   const KLINE_TTL_MS = 5 * 60 * 1000;
@@ -407,29 +411,48 @@
     return null;
   }
 
-  function loadScript(url, charset) {
+  function loadScript(url, charset, timeoutMs = QUOTE_SCRIPT_TIMEOUT_MS) {
     return new Promise((resolve, reject) => {
       const script = document.createElement("script");
       if (charset) script.charset = charset;
+      let settled = false;
       const timer = setTimeout(() => {
+        if (settled) return;
+        settled = true;
         cleanup();
         reject(new Error("脚本超时"));
-      }, 14000);
+      }, timeoutMs);
       function cleanup() {
         clearTimeout(timer);
         if (script.parentNode) script.parentNode.removeChild(script);
       }
       script.onload = () => {
+        if (settled) return;
+        settled = true;
         cleanup();
         resolve();
       };
       script.onerror = () => {
+        if (settled) return;
+        settled = true;
         cleanup();
         reject(new Error("脚本加载失败"));
       };
       script.src = url;
       document.head.appendChild(script);
     });
+  }
+
+  function withBudget(promise, ms, fallback) {
+    let timer = null;
+    return Promise.race([
+      Promise.resolve(promise).finally(() => {
+        if (timer) clearTimeout(timer);
+      }),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve(fallback), ms);
+      }),
+    ]);
   }
 
   function quoteUrl(secid) {
@@ -542,14 +565,19 @@
     return out;
   }
 
-  async function fetchTencentQuotes(codes, onProgress) {
-    const out = new Map();
+  async function fetchTencentQuotes(
+    codes,
+    onProgress,
+    scriptTimeoutMs = QUOTE_SCRIPT_TIMEOUT_MS,
+    targetMap
+  ) {
+    const out = targetMap || new Map();
     const syms = codes.map(toMarketSymbol).filter(Boolean);
     const chunks = chunkList(syms, QUOTE_CHUNK);
     let finished = 0;
     await mapPool(chunks, QUOTE_CONCURRENCY, async (chunk) => {
       try {
-        await loadScript("https://qt.gtimg.cn/q=" + chunk.join(","));
+        await loadScript("https://qt.gtimg.cn/q=" + chunk.join(","), null, scriptTimeoutMs);
         chunk.forEach((sym) => {
           const raw = window["v_" + sym];
           if (!raw || typeof raw !== "string") return;
@@ -585,14 +613,20 @@
     return out;
   }
 
-  async function fetchSinaQuotes(codes, onProgress) {
-    const out = new Map();
+  async function fetchSinaQuotes(
+    codes,
+    onProgress,
+    scriptTimeoutMs = QUOTE_SCRIPT_TIMEOUT_MS,
+    targetMap
+  ) {
+    const out = targetMap || new Map();
+    const before = out.size;
     const syms = codes.map(toMarketSymbol).filter(Boolean);
     const chunks = chunkList(syms, QUOTE_CHUNK);
     let finished = 0;
     await mapPool(chunks, QUOTE_CONCURRENCY, async (chunk) => {
       try {
-        await loadScript("https://hq.sinajs.cn/list=" + chunk.join(","), "gbk");
+        await loadScript("https://hq.sinajs.cn/list=" + chunk.join(","), "gbk", scriptTimeoutMs);
         chunk.forEach((sym) => {
           const raw = window["hq_str_" + sym];
           if (!raw || typeof raw !== "string") return;
@@ -602,6 +636,7 @@
           const prev = num(p[2]);
           const price = num(p[3]) || prev;
           const changePct = prev ? ((price - prev) / prev) * 100 : 0;
+          if (out.has(code) && out.get(code).price > 0) return;
           out.set(code, {
             code,
             name,
@@ -620,71 +655,104 @@
         /* chunk optional */
       }
       finished += 1;
-      if (onProgress) onProgress(finished, chunks.length, out.size);
+      if (onProgress) onProgress(finished, chunks.length, out.size - before);
     });
     return out;
   }
 
-  async function fetchEastmoneyQuotesParallel(codes, onProgress) {
-    const out = new Map();
+  async function fetchEastmoneyQuotesParallel(codes, onProgress, targetMap) {
+    const out = targetMap || new Map();
+    const before = out.size;
     const secids = codes.map(toSecId).filter(Boolean);
     const chunks = chunkList(secids, 40);
     let finished = 0;
-    await mapPool(chunks, Math.min(6, QUOTE_CONCURRENCY), async (chunk) => {
+    await mapPool(chunks, Math.min(4, QUOTE_CONCURRENCY), async (chunk) => {
       try {
         const diff = await fetchEastmoneyUlistChunk(chunk);
         diff.forEach((row) => {
           const parsed = parseUlistRow(row);
-          if (parsed) out.set(parsed.code, parsed);
+          if (!parsed) return;
+          if (out.has(parsed.code) && out.get(parsed.code).price > 0) return;
+          out.set(parsed.code, parsed);
         });
       } catch (_) {
         /* continue */
       }
       finished += 1;
-      if (onProgress) onProgress(finished, chunks.length, out.size);
+      if (onProgress) onProgress(finished, chunks.length, out.size - before);
     });
     return out;
   }
 
-  // 腾讯优先（稳且快），缺的再新浪/东财；结果写入短缓存
-  async function fetchUlistByCodes(codes, onProgress) {
+  function quotesEnough(got, need) {
+    if (need <= 0) return true;
+    return got >= Math.min(need, Math.max(200, Math.ceil(need * QUOTE_ENOUGH_RATIO)));
+  }
+
+  // 腾讯优先；够量或超时就停，半成品也留下，绝不无限等
+  async function fetchUlistByCodes(codes, onProgress, opts = {}) {
     const unique = Array.from(new Set(codes.filter((c) => /^\d{6}$/.test(c))));
     const out = new Map();
-    const report = (phase, done, total, batchGot) => {
+    const budgetMs = opts.budgetMs ?? QUOTE_BUDGET_MS;
+    const started = Date.now();
+    const remain = () => Math.max(0, budgetMs - (Date.now() - started));
+    const report = (phase, done, total) => {
       if (onProgress) {
         onProgress({
           phase,
           done,
           total,
-          got: Math.max(out.size, batchGot || 0),
+          got: out.size,
           need: unique.length,
+          remainMs: remain(),
         });
       }
     };
 
     if (!unique.length) return out;
 
-    const tencent = await fetchTencentQuotes(unique, (done, total, got) =>
-      report("tencent", done, total, got)
+    await withBudget(
+      fetchTencentQuotes(
+        unique,
+        (done, total) => report("tencent", done, total),
+        QUOTE_SCRIPT_TIMEOUT_MS,
+        out
+      ),
+      Math.min(budgetMs, Math.max(7000, budgetMs - 3000)),
+      "timeout"
     );
-    tencent.forEach((q, code) => out.set(code, q));
+
+    if (quotesEnough(out.size, unique.length) || remain() < 2500) {
+      rememberQuotes(out);
+      return out;
+    }
 
     const missing = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
     if (missing.length) {
-      const base = out.size;
-      const sina = await fetchSinaQuotes(missing, (done, total, got) =>
-        report("sina", done, total, base + got)
+      await withBudget(
+        fetchSinaQuotes(
+          missing,
+          (done, total) => report("sina", done, total),
+          Math.min(QUOTE_SCRIPT_TIMEOUT_MS, Math.max(1800, remain() - 400)),
+          out
+        ),
+        remain(),
+        "timeout"
       );
-      sina.forEach((q, code) => out.set(code, q));
+    }
+
+    if (quotesEnough(out.size, unique.length) || remain() < 2000) {
+      rememberQuotes(out);
+      return out;
     }
 
     const still = unique.filter((c) => !out.has(c) || !(out.get(c).price > 0));
-    if (still.length) {
-      const base = out.size;
-      const em = await fetchEastmoneyQuotesParallel(still, (done, total, got) =>
-        report("eastmoney", done, total, base + got)
+    if (still.length && remain() > 1500) {
+      await withBudget(
+        fetchEastmoneyQuotesParallel(still, (done, total) => report("eastmoney", done, total), out),
+        remain(),
+        "timeout"
       );
-      em.forEach((q, code) => out.set(code, q));
     }
 
     rememberQuotes(out);
@@ -1285,6 +1353,7 @@
   const state = {
     sectorPools: {},
     universe: [],
+    loadingSectors: false,
   };
 
   const els = {
@@ -1471,8 +1540,11 @@
 
   async function loadAllSectors() {
     if (!els.loadSectorsBtn) return;
+    if (state.loadingSectors) return;
+    state.loadingSectors = true;
     els.loadSectorsBtn.disabled = true;
     if (els.sectorStatus) els.sectorStatus.textContent = "正在加载板块全成分（行情逻辑池）…";
+    if (els.scanMeta) els.scanMeta.textContent = "板块池加载中…";
     try {
       const baked = await loadBakedConstituents();
       const codeSet = new Set();
@@ -1483,12 +1555,14 @@
       const allCodes = Array.from(codeSet);
       if (els.sectorStatus) {
         els.sectorStatus.textContent =
-          "成分 " + allCodes.length + " 只，正在并行拉行情…";
+          "成分 " + allCodes.length + " 只，并行拉行情（最多约 " + Math.round(QUOTE_BUDGET_MS / 1000) + "s）…";
       }
       const quoteMap = await fetchUlistByCodes(allCodes, (p) => {
         if (!els.sectorStatus) return;
         const phase =
           p.phase === "tencent" ? "腾讯" : p.phase === "sina" ? "新浪" : "东财";
+        const secLeft =
+          p.remainMs != null ? " · 剩余≈" + Math.ceil(p.remainMs / 1000) + "s" : "";
         els.sectorStatus.textContent =
           "行情 " +
           phase +
@@ -1499,7 +1573,11 @@
           " 批 · 已得 " +
           p.got +
           "/" +
-          p.need;
+          p.need +
+          secLeft;
+        if (els.scanMeta) {
+          els.scanMeta.textContent = "加载中 " + p.got + "/" + p.need;
+        }
       });
 
       for (let i = 0; i < SECTORS.length; i++) {
@@ -1560,20 +1638,34 @@
       });
       state.universe = ranked.slice(0, SCAN_POOL_CAP);
       const quoted = state.universe.filter((s) => s.price > 0).length;
-      if (els.sectorStatus) {
-        els.sectorStatus.textContent =
-          "板块池就绪 · 去重 " +
-          state.universe.length +
-          " 只（有行情 " +
-          quoted +
-          "）· 按行情逻辑排序，可点下方全员筛选";
-      }
-      if (els.scanMeta) {
-        els.scanMeta.textContent = "筛选池 " + state.universe.length + " 只待打分";
+      if (quoted < 30) {
+        if (els.sectorStatus) {
+          els.sectorStatus.textContent =
+            "行情接口偏慢/受阻，仅得 " +
+            quoted +
+            " 只有价 · 可点「加载板块成分」重试，或换网络后再试";
+        }
+        if (els.scanMeta) {
+          els.scanMeta.textContent = "有行情不足（" + quoted + "），建议重试";
+        }
+      } else {
+        if (els.sectorStatus) {
+          els.sectorStatus.textContent =
+            "板块池就绪 · 去重 " +
+            state.universe.length +
+            " 只（有行情 " +
+            quoted +
+            "）· 按行情逻辑排序，可点下方全员筛选";
+        }
+        if (els.scanMeta) {
+          els.scanMeta.textContent = "筛选池 " + state.universe.length + " 只待打分";
+        }
       }
     } catch (err) {
       if (els.sectorStatus) els.sectorStatus.textContent = "加载失败：" + (err?.message || String(err));
+      if (els.scanMeta) els.scanMeta.textContent = "板块池加载失败，请重试";
     }
+    state.loadingSectors = false;
     els.loadSectorsBtn.disabled = false;
   }
 
@@ -1696,10 +1788,22 @@
     if (!state.universe.length) {
       if (els.scanError) {
         els.scanError.hidden = false;
-        els.scanError.textContent = "板块池还没好，请稍等自动加载完成，或先点上方「加载板块成分」。";
+        const live = els.sectorStatus?.textContent || "";
+        els.scanError.textContent = state.loadingSectors
+          ? "板块池还在加载：" + live + "（约十几秒内会结束；也可回顶部看进度）"
+          : "板块池还没好。请点上方「加载板块成分」重试；若一直停在拉行情，多半是行情接口被拦，可换网络/关代理后再试。";
       }
       const sectors = document.getElementById("sectors");
       if (sectors) sectors.scrollIntoView({ behavior: "smooth", block: "start" });
+      return;
+    }
+    const quotedNow = state.universe.filter((s) => s.price > 0).length;
+    if (quotedNow < 30) {
+      if (els.scanError) {
+        els.scanError.hidden = false;
+        els.scanError.textContent =
+          "有行情的股票太少（" + quotedNow + "），筛选结果会空。请先点「加载板块成分」重试。";
+      }
       return;
     }
     els.scanBtn.disabled = true;
