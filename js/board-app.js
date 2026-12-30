@@ -252,7 +252,8 @@
   const QUOTE_SCRIPT_TIMEOUT_MS = 4500;
   const QUOTE_BUDGET_MS = 14000;
   const QUOTE_ENOUGH_RATIO = 0.5;
-  const KLINE_CONCURRENCY = 8;
+  const KLINE_CONCURRENCY = 6;
+  const KLINE_ATTEMPT_MS = 5000;
   const QUOTE_TTL_MS = 90 * 1000;
   const KLINE_TTL_MS = 5 * 60 * 1000;
   const CLIST_HOSTS = [
@@ -781,17 +782,66 @@
     return "暂不";
   }
 
-  function scoreTripleEngines(klines, quote) {
-    const px = quote?.price || klines[klines.length - 1]?.close || 0;
-    if (!px || !klines || klines.length < 30) {
+  function scoreTripleEnginesFromQuote(quote) {
+    // 日 K 全挂时的降级：用现价涨跌/量比给可区分粗分，绝不强推「建议关注」
+    const px = quote?.price || 0;
+    const changePct = quote?.changePct || 0;
+    const volRatio = quote?.volumeRatio || 0;
+    if (!px) {
       return {
-        ma: { score: 35, verdict: "wait", label: "等待", note: "K线不足" },
-        volume: { score: 35, verdict: "wait", label: "等待", note: "K线不足" },
-        wuge: { score: 35, verdict: "wait", label: "等待", note: "K线不足" },
+        ma: { score: 35, verdict: "wait", label: "等待", note: "无行情" },
+        volume: { score: 35, verdict: "wait", label: "等待", note: "无行情" },
+        wuge: { score: 35, verdict: "wait", label: "等待", note: "无行情" },
         aligned: false,
         recommend: false,
+        degraded: true,
         avg: 35,
       };
+    }
+    let maScore = 48;
+    if (changePct >= 0.5 && changePct <= 3.5) maScore += 12;
+    else if (changePct > 3.5 && changePct <= 6) maScore += 4;
+    else if (changePct < -3) maScore -= 10;
+    else if (changePct < 0) maScore += 4;
+    maScore = Math.max(0, Math.min(100, Math.round(maScore)));
+
+    let volScore = 46;
+    if (volRatio >= 0.8 && volRatio <= 1.8) volScore += 14;
+    else if (volRatio > 1.8 && volRatio <= 2.6) volScore += 6;
+    else if (volRatio > 3) volScore -= 10;
+    else if (volRatio > 0 && volRatio < 0.7) volScore += 4;
+    if (changePct < 0 && volRatio > 0 && volRatio < 1) volScore += 8;
+    if (changePct > 3 && volRatio < 0.8) volScore -= 8;
+    volScore = Math.max(0, Math.min(100, Math.round(volScore)));
+
+    let wugeScore = 46;
+    if (changePct >= 0 && changePct <= 2.5 && volRatio >= 0.9 && volRatio <= 2.2) wugeScore += 12;
+    else if (changePct > 4 && volRatio >= 2) wugeScore -= 8;
+    else if (changePct < -4 && volRatio >= 1.5) wugeScore -= 12;
+    else wugeScore += 4;
+    wugeScore = Math.max(0, Math.min(100, Math.round(wugeScore)));
+
+    const maV = engineVerdict(maScore);
+    const volV = engineVerdict(volScore);
+    const wuV = engineVerdict(wugeScore);
+    return {
+      ma: { score: maScore, verdict: maV, label: engineLabel(maV), note: "粗分·无日K" },
+      volume: { score: volScore, verdict: volV, label: engineLabel(volV), note: "粗分·无日K" },
+      wuge: { score: wugeScore, verdict: wuV, label: engineLabel(wuV), note: "粗分·无日K" },
+      aligned: false,
+      recommend: false,
+      degraded: true,
+      avg: Math.round((maScore + volScore + wugeScore) / 3),
+    };
+  }
+
+  function scoreTripleEngines(klines, quote) {
+    const px = quote?.price || klines[klines.length - 1]?.close || 0;
+    if (!klines || klines.length < 30) {
+      return scoreTripleEnginesFromQuote(quote || { price: px });
+    }
+    if (!px) {
+      return scoreTripleEnginesFromQuote(quote);
     }
     const closes = klines.map((k) => k.close);
     const highs = klines.map((k) => k.high);
@@ -886,10 +936,46 @@
     return sum / n;
   }
 
-  async function fetchCorsJson(url) {
-    const res = await fetch(url, { mode: "cors" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    return res.json();
+  async function fetchCorsJson(url, timeoutMs = KLINE_ATTEMPT_MS) {
+    const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = setTimeout(() => {
+      try {
+        ctrl?.abort();
+      } catch (_) {
+        /* ignore */
+      }
+    }, timeoutMs);
+    try {
+      const res = await fetch(url, { mode: "cors", signal: ctrl?.signal });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      return await res.json();
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  function firstKlineSuccess(tasks) {
+    if (!tasks.length) return Promise.resolve([]);
+    return new Promise((resolve) => {
+      let pending = tasks.length;
+      let done = false;
+      tasks.forEach((task) => {
+        Promise.resolve()
+          .then(task)
+          .then((bars) => {
+            if (done) return;
+            if (bars && bars.length >= 30) {
+              done = true;
+              resolve(bars);
+            } else if (--pending === 0) {
+              resolve([]);
+            }
+          })
+          .catch(() => {
+            if (!done && --pending === 0) resolve([]);
+          });
+      });
+    });
   }
 
   async function fetchDayKlinesEastmoney(secid) {
@@ -897,7 +983,7 @@
       "https://push2his.eastmoney.com/api/qt/stock/kline/get?secid=" +
       encodeURIComponent(secid) +
       "&ut=fa5fd1943c7b386f172d6893dbfba10b&fields1=f1,f2,f3,f4,f5,f6&fields2=f51,f52,f53,f54,f55,f56,f57&klt=101&fqt=1&end=20500101&lmt=260";
-    const data = await fetchJsonp(url, 8000);
+    const data = await fetchJsonp(url, KLINE_ATTEMPT_MS);
     const rows = data?.data?.klines;
     if (!Array.isArray(rows) || !rows.length) throw new Error("东财K线空");
     return rows.map((line) => {
@@ -913,29 +999,23 @@
   }
 
   async function fetchDayKlinesTencent(symbol) {
-    const bases = [
-      "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get",
-      "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get",
-    ];
-    let lastErr = null;
-    for (const base of bases) {
-      try {
-        const data = await fetchCorsJson(base + "?param=" + symbol + ",day,,,180,qfq");
-        const node = data?.data?.[symbol];
-        const rows = node?.qfqday || node?.day || [];
-        if (!Array.isArray(rows) || !rows.length) throw new Error("腾讯K线空");
-        return rows.map((r) => ({
-          open: parseFloat(r[1]),
-          close: parseFloat(r[2]),
-          high: parseFloat(r[3]),
-          low: parseFloat(r[4]),
-          volume: parseFloat(r[5] || 0),
-        }));
-      } catch (e) {
-        lastErr = e;
-      }
-    }
-    throw lastErr || new Error("腾讯K线失败");
+    // web.ifzq 常 501/CORS 失败；只走 proxy.finance.qq.com
+    const data = await fetchCorsJson(
+      "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param=" +
+        symbol +
+        ",day,,,180,qfq",
+      KLINE_ATTEMPT_MS
+    );
+    const node = data?.data?.[symbol];
+    const rows = node?.qfqday || node?.day || [];
+    if (!Array.isArray(rows) || !rows.length) throw new Error("腾讯K线空");
+    return rows.map((r) => ({
+      open: parseFloat(r[1]),
+      close: parseFloat(r[2]),
+      high: parseFloat(r[3]),
+      low: parseFloat(r[4]),
+      volume: parseFloat(r[5] || 0),
+    }));
   }
 
   async function fetchDayKlinesSohu(code) {
@@ -955,7 +1035,7 @@
       "&end=" +
       fmt(end) +
       "&stat=1&order=A&period=d&rt=jsonp";
-    const data = await fetchJsonp(url, 16000, "callback");
+    const data = await fetchJsonp(url, KLINE_ATTEMPT_MS, "callback");
     const block = Array.isArray(data) ? data[0] : null;
     const rows = block?.hq;
     if (!Array.isArray(rows) || !rows.length) throw new Error("搜狐K线空");
@@ -975,21 +1055,15 @@
     }
     const secid = toSecId(code);
     const symbol = toMarketSymbol(code);
-    // 腾讯 CORS 优先（东财 JSONP 常慢/空），搜狐兜底
-    const attempts = [];
-    if (symbol) attempts.push(() => fetchDayKlinesTencent(symbol));
-    if (secid) attempts.push(() => fetchDayKlinesEastmoney(secid));
-    if (/^\d{6}$/.test(code)) attempts.push(() => fetchDayKlinesSohu(code));
-    for (const run of attempts) {
-      try {
-        const bars = await run();
-        if (bars && bars.length >= 30) {
-          klineCache.set(code, { at: Date.now(), bars });
-          return bars;
-        }
-      } catch (_) {
-        /* next */
-      }
+    // 并行竞速：腾讯 proxy + 东财 + 搜狐，谁先够 30 根用谁
+    const tasks = [];
+    if (symbol) tasks.push(() => fetchDayKlinesTencent(symbol));
+    if (secid) tasks.push(() => fetchDayKlinesEastmoney(secid));
+    if (/^\d{6}$/.test(code)) tasks.push(() => fetchDayKlinesSohu(code));
+    const bars = await firstKlineSuccess(tasks);
+    if (bars && bars.length >= 30) {
+      klineCache.set(code, { at: Date.now(), bars });
+      return bars;
     }
     return cached?.bars || [];
   }
@@ -999,8 +1073,11 @@
     const engines = scoreTripleEngines(klines, row);
     const sector = SECTORS.find((s) => s.id === row.sectorId);
     const gate = sector?.moneyWeight || "watch";
-    const recommend = engines.recommend && (gate === "elevate" || gate === "select");
-    const watchOnly = engines.recommend && (gate === "wait" || gate === "watch");
+    // 降级粗分绝不给「建议关注」
+    const recommend =
+      !engines.degraded && engines.recommend && (gate === "elevate" || gate === "select");
+    const watchOnly =
+      !engines.degraded && engines.recommend && (gate === "wait" || gate === "watch");
     return {
       ...row,
       targets,
@@ -1008,6 +1085,7 @@
       recommend,
       watchOnly,
       tripleAvg: engines.avg,
+      klineDegraded: !!engines.degraded,
     };
   }
 
@@ -1685,7 +1763,10 @@
             '<li class="board-engine-avg">综合 <strong>' +
             e.avg +
             "</strong></li>" +
-            "</ul>"
+            "</ul>" +
+            (e.degraded || r.klineDegraded
+              ? '<p class="muted-note">日 K 暂不可用，以上为行情粗分（不作建议关注）。</p>'
+              : "")
           : '<p class="muted-note">三逻辑计算中…</p>';
         const targetsHtml = t
           ? '<p class="board-price-line">' +
@@ -1868,6 +1949,9 @@
       renderRankList(els.midList, midWithPx, "中期画像下暂无过线标的。");
       const shortRec = shortWithPx.filter((r) => r.recommend).length;
       const midRec = midWithPx.filter((r) => r.recommend).length;
+      const degradedN =
+        shortWithPx.filter((r) => r.klineDegraded).length +
+        midWithPx.filter((r) => r.klineDegraded).length;
 
       if (els.scanStatus) {
         els.scanStatus.hidden = false;
@@ -1880,7 +1964,10 @@
           midWithPx.length +
           "（建议关注 " +
           midRec +
-          "）· 已附三逻辑/价格带";
+          "）· 已附三逻辑/价格带" +
+          (degradedN
+            ? " · 其中 " + degradedN + " 只日K失败改用行情粗分"
+            : "");
       }
       if (els.scanMeta) {
         els.scanMeta.textContent =
